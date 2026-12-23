@@ -39,3 +39,18 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/src/generated/prisma
+
+# Local databases and private data
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+data/
+backups/
+
+# Generated recruitment workbooks and backup files
+Recruitment_Tracker.xlsx
+Recruitment_Tracker_*.xlsx
+*.bak
