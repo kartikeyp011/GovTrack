@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GovTrack — Personal Recruitment & Exam Tracker
 
-## Getting Started
+**GovTrack** is a local-first personal recruitment and government-exam tracking application built with Next.js (App Router), TypeScript, Tailwind CSS, Prisma ORM, and SQLite.
 
-First, run the development server:
+> **Current Status:** Milestone 0 (Audit & Planning). The visual dashboard shell is in place with placeholder data; database integration, Excel sync, and backups will be implemented in Milestones 1–8.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+---
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Features (Planned & In Progress)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Six Recruitment Categories:** Notification To Come, Rejected Posts, To Apply, Upcoming Exam, Waiting for Results, Declared Results.
+- **Lossless Category Movement:** Move records across stages without losing category-specific fields.
+- **Duplicate Warnings:** Alerts when an active record shares the same Institute and Post, with explicit override.
+- **Archive & Change History:** Soft-archive with original category restoration and an indefinite audit log.
+- **SQLite Source of Truth:** Local SQLite database stored outside `public/`.
+- **Excel Synchronization:** 8-worksheet `Recruitment_Tracker.xlsx` export with automatic sync and lock-safe retry.
+- **Weekly Backups:** Friday backup schedule with startup missed-backup check and 30-backup retention.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## Prerequisites
 
-To learn more about Next.js, take a look at the following resources:
+- **Node.js:** v20+ (verified on `v24.16.0`)
+- **npm:** v10+ (verified on `11.18.0`)
+- **OS:** Windows (local-first desktop usage)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Installation & Development Startup
 
-## Deploy on Vercel
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Ensure `.env` exists at the project root with `DATABASE_URL` configured (never commit `.env` to Git).
+3. Start the development server:
+   ```bash
+   npm run dev
+   ```
+4. Open [http://localhost:3000](http://localhost:3000).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Database Setup & Migrations
+
+*(To be activated in Milestone 1)*
+
+- Prisma 6 (`prisma` and `@prisma/client`) is configured with SQLite via `prisma/schema.prisma` and `prisma.config.ts`.
+- Never use destructive reset commands (`prisma migrate reset` or `prisma db push --force-reset`) on a database containing user data.
+
+---
+
+## Excel Workbook Location & Behaviour
+
+*(To be implemented in Milestone 5)*
+
+- Generated workbook: `data/Recruitment_Tracker.xlsx` (outside `public/`).
+- Contains 8 worksheets: the 6 recruitment categories, `Archive`, and `Change History`.
+- SQLite is authoritative; if the Excel file is open/locked in Microsoft Excel, database changes are preserved and sync is marked pending for retry.
+
+---
+
+## Backup & Restoration
+
+*(To be implemented in Milestone 6)*
+
+- Weekly backups are scheduled for **Friday** and checked on application startup if the app was closed on Friday.
+- Backups are stored in `backups/` (outside `public/`), retaining the latest 30 weekly backups.
+- **Limitation:** Because this is a local web application without an external OS background service, scheduled backups cannot run while the application is closed; missed backups are caught at next startup.
+
+---
+
+## Troubleshooting & Known Limitations
+
+- **`npm audit` warnings:** Currently reports 4 high-severity vulnerabilities in `prisma` CLI's transitive dependencies (`@prisma/config` -> `deepmerge-ts`, `effect`). Fixing via `npm audit fix --force` would upgrade Prisma to v8 (breaking major change). Keep Prisma 6 pinned until intentionally upgrading.
+- **Milestone 0 state:** Dashboard metrics and lists currently display sample placeholders until Milestones 1–3 are completed.
