@@ -92,7 +92,7 @@ async function runIntegrityCheck(): Promise<string> {
 }
 
 async function pruneOldWeeklyBackups(backupsDir: string): Promise<void> {
-  const entries = await fs.readdir(backupsDir);
+  const entries = await fs.readdir(/*turbopackIgnore: true*/ backupsDir);
   const weeklyDbs = entries
     .filter((name) => name.startsWith("govtrack-weekly-") && name.endsWith(".db"))
     .sort()
@@ -262,7 +262,7 @@ export async function listBackups(): Promise<BackupMetadata[]> {
     return [];
   }
 
-  const entries = await fs.readdir(backupsDir);
+  const entries = await fs.readdir(/*turbopackIgnore: true*/ backupsDir);
   const dbFiles = entries
     .filter((name) => SAFE_BACKUP_NAME_RE.test(name))
     .sort()
@@ -271,14 +271,14 @@ export async function listBackups(): Promise<BackupMetadata[]> {
   const results: BackupMetadata[] = [];
   for (const filename of dbFiles) {
     const metaPath = path.join(
-      backupsDir,
+      /*turbopackIgnore: true*/ backupsDir,
       filename.replace(/\.db$/, ".meta.json")
     );
     try {
-      const raw = await fs.readFile(metaPath, "utf8");
+      const raw = await fs.readFile(/*turbopackIgnore: true*/ metaPath, "utf8");
       results.push(JSON.parse(raw) as BackupMetadata);
     } catch {
-      const stat = await fs.stat(path.join(backupsDir, filename));
+      const stat = await fs.stat(/*turbopackIgnore: true*/ path.join(backupsDir, filename));
       results.push({
         filename,
         kind: filename.startsWith("govtrack-weekly-") ? "weekly" : "manual",
@@ -324,8 +324,8 @@ export async function restoreBackup(
   }
 
   const backupsDir = getBackupsDir();
-  const backupPath = path.join(backupsDir, filename);
-  const metaPath = path.join(backupsDir, filename.replace(/\.db$/, ".meta.json"));
+  const backupPath = path.join(/*turbopackIgnore: true*/ backupsDir, filename);
+  const metaPath = path.join(/*turbopackIgnore: true*/ backupsDir, filename.replace(/\.db$/, ".meta.json"));
 
   const headerOk = await verifySqliteFileHeader(backupPath);
   if (!headerOk) {
@@ -334,7 +334,7 @@ export async function restoreBackup(
 
   // Verify SHA-256 checksum if metadata exists
   try {
-    const rawMeta = await fs.readFile(metaPath, "utf8");
+    const rawMeta = await fs.readFile(/*turbopackIgnore: true*/ metaPath, "utf8");
     const meta = JSON.parse(rawMeta) as BackupMetadata;
     if (meta.sha256) {
       const actualHash = await computeSha256(backupPath);
@@ -368,7 +368,7 @@ export async function restoreBackup(
   }
 
   const isLiveDb =
-    path.resolve(targetDbPath) === path.resolve(getDbFilePath());
+    path.resolve(/*turbopackIgnore: true*/ targetDbPath) === path.resolve(/*turbopackIgnore: true*/ getDbFilePath());
   if (isLiveDb) {
     await prisma.$disconnect();
   }

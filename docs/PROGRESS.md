@@ -1,18 +1,19 @@
 # GovTrack — Development Progress Log
 
 ## Current Milestone
-**Milestone 7 — Initial Data and Migration** (Completed — awaiting user approval for Milestone 8)
+**Milestone 8 — Hardening and Release Readiness** (Completed — All Milestones 0–8 Complete)
 
 ---
 
 ## Completed Tasks
 
+### Milestone 8 — Hardening and Release Readiness
+- Added `/*turbopackIgnore: true*/` annotations to intentional `backups/`/`data/` filesystem paths in `src/lib/backup/manager.ts`.
+- Finalized `README.md` with complete installation, database migration, Excel sync/lock recovery, weekly Friday backup/restoration, initial data import, and known limitations documentation.
+- Ran full verification suite: `npx prisma validate`, `npx prisma migrate status`, `npx tsc --noEmit`, `npm run lint`, and `npm run build` — all passed with 0 errors.
+
 ### Milestone 7 — Initial Data and Migration
-- Created `src/lib/seed/initial-records.ts` encoding all 58 known initial recruitment records across the 6 categories without fabricating missing fields (preserving `"12-Jan-26"` verbatim for OICL AO IT Officer with `closingDateExact: null`, and `"HRM/MT/M/2026-27/05"` for EXIM MT).
-- Implemented idempotent `importInitialRecords()` checking existing active and archived records by case-insensitive `institute` + `post` so re-running never creates duplicates or overwrites user edits.
-- Created `/api/seed` (`GET` status, `POST` idempotent import + Excel sync).
-- Added **Initial Recruitment Data -> Import Initial Data** button in Settings (`src/app/page.tsx`).
-- Verified idempotency (`58` inserted on first run, `0` inserted / `58` skipped on second run) and data fidelity.
+- Created `src/lib/seed/initial-records.ts` (58 initial records), `/api/seed`, and Settings import trigger; verified idempotency and `"12-Jan-26"` OICL date fidelity.
 
 ### Milestone 6 — Backup and Restoration
 - Implemented weekly Friday backups (`VACUUM INTO`, `PRAGMA integrity_check`, SHA-256 metadata, 30-backup retention), startup missed-backup check, and safe restore with pre-restore snapshot.
@@ -37,28 +38,19 @@
 
 ---
 
-## Files Created or Modified (Milestone 7)
-- `src/lib/seed/initial-records.ts` (created: 58-record initial catalog and idempotent importer)
-- `src/app/api/seed/route.ts` (created: seed status & idempotent import endpoint)
-- `src/app/page.tsx` (updated: Import Initial Data button in Settings)
-- `docs/PROGRESS.md` (updated for Milestone 7)
+## Files Created or Modified (Milestone 8)
+- `src/lib/backup/manager.ts` (updated: added `/*turbopackIgnore: true*/` for intentional local backup/DB paths)
+- `README.md` (updated: full user & recovery documentation)
+- `docs/PROGRESS.md` (updated: final Milestone 8 completion log)
 
 ---
 
-## Commands Run & Results
+## Final Verification Results
 | Command | Result | Notes |
 | --- | --- | --- |
+| `npx prisma validate` | Passed | Schema valid |
+| `npx prisma migrate status` | Passed | `20261224043713_init` applied; database schema up to date |
 | `npx tsc --noEmit` | Passed | 0 errors |
 | `npm run lint` | Passed | 0 errors, 0 warnings |
-| `npm run build` | Passed | Production build succeeded with `/api/seed` |
-| Live seed idempotency test (`test-seed-m7.mjs`) | Passed (`ALL_MILESTONE_7_SEED_CHECKS_PASSED { firstInserted: 58, secondInserted: 0, totalCatalog: 58 }`) | Verified 58-record import, 0 duplicates on re-run, `"12-Jan-26"` OICL date fidelity, and EXIM notification number |
-| `git status` | Verified | `data/` and `backups/` remain excluded by `.gitignore` |
-
----
-
-## Next Milestone & Exact Next Steps
-**Milestone 8 — Hardening and Release Readiness**
-1. Run final `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npx prisma validate`, and `npm audit` review.
-2. Clean up or document Turbopack dynamic-fs warnings if appropriate.
-3. Update `README.md` with complete setup, backup/restoration, Excel sync, and known limitations.
-4. Update `docs/PROGRESS.md` and deliver the final implementation report.
+| `npm run build` | Passed | Production build succeeded cleanly |
+| `git status` | Verified | `.env`, `data/`, `backups/`, `Recruitment_Tracker*.xlsx`, and `src/generated/prisma/` are excluded by `.gitignore` |
