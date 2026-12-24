@@ -41,6 +41,9 @@ export function ConfirmDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !busy) onCancel();
+      }}
     >
       <div className="w-full max-w-md border border-[#d7cbbd] bg-[#fcfaf7] p-6 text-[#292725] shadow-xl">
         <div className="flex items-start justify-between gap-3">

@@ -56,24 +56,24 @@ export function HistoryView({ history, loading }: HistoryViewProps) {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`px-2 py-0.5 text-[10px] font-semibold ${
+                    className={`px-2 py-0.5 text-xs font-semibold ${
                       OP_STYLES[item.operation]
                     }`}
                   >
                     {item.operation}
                   </span>
-                  <span className="text-xs font-semibold text-[#292725]">
+                  <span className="text-sm font-semibold text-[#292725]">
                     {item.recordLabel}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-[#51483f]">{item.summary}</p>
+                <p className="mt-1 text-sm text-[#51483f]">{item.summary}</p>
               </div>
 
               <div className="shrink-0 text-left sm:text-right">
-                <p className="text-[11px] text-[#756c61]">
+                <p className="text-xs text-[#756c61]">
                   {new Date(item.createdAt).toLocaleString()}
                 </p>
-                <p className="text-[10px] text-[#968b7f]">
+                <p className="text-xs text-[#968b7f]">
                   ID: {item.recordId}
                 </p>
               </div>

@@ -125,3 +125,62 @@ export function getDeadlineUrgency(exactIsoDate: string | null): {
   }
   return { urgency: "neutral", label: `In ${diffDays}d` };
 }
+
+const MONTHS_SHORT = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+/**
+ * Formats an exact YYYY-MM-DD date as "24 Dec 2026" without timezone shifts.
+ * Approximate or non-ISO strings are returned verbatim.
+ */
+export function formatDisplayDate(
+  exactIso: string | null,
+  rawText: string | null
+): string {
+  if (exactIso) {
+    const parts = exactIso.split("-").map(Number);
+    const y = parts[0];
+    const m = parts[1];
+    const d = parts[2];
+    if (y && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      return `${d} ${MONTHS_SHORT[m - 1]} ${y}`;
+    }
+  }
+  return rawText ?? "";
+}
+
+/**
+ * Returns true when an exact YYYY-MM-DD date is strictly before today (local).
+ */
+export function isPastExactDate(exactIso: string | null): boolean {
+  if (!exactIso) return false;
+  const [y, m, d] = exactIso.split("-").map(Number);
+  if (!y || !m || !d) return false;
+  const now = new Date();
+  const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const target = new Date(y, m - 1, d);
+  return target.getTime() < todayLocal.getTime();
+}
+
+/**
+ * Returns true when an exact YYYY-MM-DD date is within [minDays, maxDays]
+ * relative to today (local). E.g. (-7, 7) matches 7 days ago through 7 days ahead.
+ */
+export function isWithinDayWindow(
+  exactIso: string | null,
+  minDays: number,
+  maxDays: number
+): boolean {
+  if (!exactIso) return false;
+  const [y, m, d] = exactIso.split("-").map(Number);
+  if (!y || !m || !d) return false;
+  const now = new Date();
+  const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const target = new Date(y, m - 1, d);
+  const diffDays = Math.round(
+    (target.getTime() - todayLocal.getTime()) / (1000 * 60 * 60 * 24)
+  );
+  return diffDays >= minDays && diffDays <= maxDays;
+}

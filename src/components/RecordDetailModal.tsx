@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   Archive,
+  ArrowRight,
   ExternalLink,
   History,
   Pencil,
@@ -13,6 +14,7 @@ import {
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
+  formatDisplayDate,
   type ChangeHistoryDTO,
   type RecordCategory,
   type RecordDTO,
@@ -85,13 +87,28 @@ export function RecordDetailModal({
     { label: "Pay Level", value: record.payLevel },
     { label: "Vacancies", value: record.vacancies },
     { label: "Fees", value: record.fees },
-    { label: "Expected Date / Timeline", value: record.expectedDateText },
-    { label: "Start Date", value: record.startDateText },
-    { label: "Closing Date", value: record.closingDateText },
-    { label: "Exam Date", value: record.examDateText },
+    {
+      label: "Expected Date / Timeline",
+      value: formatDisplayDate(record.expectedDateExact, record.expectedDateText) || null,
+    },
+    {
+      label: "Start Date",
+      value: formatDisplayDate(record.startDateExact, record.startDateText) || null,
+    },
+    {
+      label: "Closing Date",
+      value: formatDisplayDate(record.closingDateExact, record.closingDateText) || null,
+    },
+    {
+      label: "Exam Date",
+      value: formatDisplayDate(record.examDateExact, record.examDateText) || null,
+    },
     { label: "Duration", value: record.duration },
     { label: "Next Stage After Result", value: record.nextStage },
-    { label: "Result Date", value: record.resultDateText },
+    {
+      label: "Result Date",
+      value: formatDisplayDate(record.resultDateExact, record.resultDateText) || null,
+    },
     { label: "Result", value: record.result, multiline: true },
     { label: "Rejection Reason", value: record.rejectionReason, multiline: true },
     { label: "Syllabus", value: record.syllabus, multiline: true },
@@ -106,6 +123,9 @@ export function RecordDetailModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="detail-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="flex max-h-[92vh] w-full max-w-2xl flex-col border border-[#d7cbbd] bg-[#fcfaf7] text-[#292725] shadow-xl">
         <div className="flex items-start justify-between gap-3 border-b border-[#e9dfd2] bg-[#f2ece3] px-5 py-4">
@@ -153,6 +173,26 @@ export function RecordDetailModal({
 
             {!record.isArchived ? (
               <>
+                {record.category === "TO_APPLY" && (
+                  <button
+                    type="button"
+                    onClick={() => onMove(record, "UPCOMING_EXAM")}
+                    className="flex items-center gap-1.5 bg-[#f8e2b9] px-3 py-1.5 text-xs font-medium text-[#6b4810] hover:opacity-90"
+                  >
+                    Applied <ArrowRight size={13} /> Upcoming Exam
+                  </button>
+                )}
+
+                {record.category === "UPCOMING_EXAM" && (
+                  <button
+                    type="button"
+                    onClick={() => onMove(record, "WAITING_FOR_RESULTS")}
+                    className="flex items-center gap-1.5 bg-[#d8d1fa] px-3 py-1.5 text-xs font-medium text-[#352a6b] hover:opacity-90"
+                  >
+                    Move <ArrowRight size={13} /> Waiting for Results
+                  </button>
+                )}
+
                 <select
                   aria-label="Move to category"
                   value={record.category}
@@ -242,10 +282,10 @@ export function RecordDetailModal({
                     key={f.label}
                     className={f.multiline ? "sm:col-span-2" : ""}
                   >
-                    <dt className="text-[10px] font-medium uppercase tracking-wide text-[#827b73]">
+                    <dt className="text-xs font-medium uppercase tracking-wide text-[#827b73]">
                       {f.label}
                     </dt>
-                    <dd className="mt-1 whitespace-pre-wrap text-xs text-[#292725]">
+                    <dd className="mt-1 whitespace-pre-wrap text-sm text-[#292725]">
                       {f.value}
                     </dd>
                   </div>

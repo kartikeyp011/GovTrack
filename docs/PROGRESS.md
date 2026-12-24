@@ -7,6 +7,12 @@
 
 ## Completed Tasks
 
+### UI Polish — Single-Row Header & Chronological Dashboard Sorting
+- Removed the duplicate horizontal category tab bar from `src/app/page.tsx` (navigation stays in the left icon sidebar and mobile drawer) and added a `Dashboard / <Section>` breadcrumb when viewing sub-pages.
+- Moved **Sync** and **Export** up into the main header action bar alongside **Search** and **+ Add Record**.
+- Updated **Recruitment Timeline** and **Next on your list** (`Upcoming Exam`) sorting so records with exact dates appear first chronologically, followed by approximate text dates, with undated/TBA items last.
+- Verified `npx tsc --noEmit`, `npm run lint`, and `npm run build` pass with 0 errors.
+
 ### External Workbook Reconciliation (`C:\Users\knpra\Desktop\Jobs - Copy.xlsx`)
 - **Pre-Import Backup:** Created and verified `backups/govtrack-manual-2026-12-24_11-50-18.db` (`PRAGMA integrity_check: ok`).
 - **New Records Imported (6):**

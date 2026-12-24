@@ -18,20 +18,24 @@ import {
   Sun,
   Moon,
   FileClock,
-  CircleDot,
   Building2,
   History,
   X,
   Ban,
   Menu,
-  Clock,
   RefreshCw,
   HardDriveDownload,
   RotateCcw,
+  AlertCircle,
+  Clock,
+  Check,
 } from "lucide-react";
 import {
   CATEGORY_LABELS,
+  formatDisplayDate,
   getDeadlineUrgency,
+  isPastExactDate,
+  isWithinDayWindow,
   type ChangeHistoryDTO,
   type RecordCategory,
   type RecordDTO,
@@ -108,9 +112,6 @@ function SectionTitle({
 export default function Home() {
   const [active, setActive] = useState<NavKey>("DASHBOARD");
   const [query, setQuery] = useState("");
-  const [timelineFilter, setTimelineFilter] = useState<
-    "all" | "applications" | "exams"
-  >("all");
   const [dark, setDark] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -544,52 +545,53 @@ export default function Home() {
     };
   }, [activeRecords]);
 
-  const upcomingExams = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return activeRecords
-      .filter((r) => r.category === "UPCOMING_EXAM")
-      .filter((r) =>
-        !q
-          ? true
-          : `${r.institute} ${r.post} ${r.notificationNumber ?? ""}`
-              .toLowerCase()
-              .includes(q)
-      )
-      .slice(0, 5);
-  }, [activeRecords, query]);
-
-  const timelineRecords = useMemo(() => {
-    const q = query.trim().toLowerCase();
+  const toApplyList = useMemo(() => {
     return activeRecords
       .filter((r) => {
-        if (timelineFilter === "applications") return r.category === "TO_APPLY";
-        if (timelineFilter === "exams") return r.category === "UPCOMING_EXAM";
-        return r.category !== "REJECTED_POSTS";
+        if (r.category !== "TO_APPLY" || !r.closingDateExact) return false;
+        const { urgency } = getDeadlineUrgency(r.closingDateExact);
+        return urgency === "red" || urgency === "amber";
       })
-      .filter((r) =>
-        !q
-          ? true
-          : `${r.institute} ${r.post} ${r.notificationNumber ?? ""}`
-              .toLowerCase()
-              .includes(q)
-      )
-      .slice(0, 6);
-  }, [activeRecords, timelineFilter, query]);
-
-  const closingDeadlines = useMemo(() => {
-    return activeRecords
-      .filter((r) => r.category === "TO_APPLY" && r.closingDateExact)
       .sort((a, b) =>
         (a.closingDateExact ?? "").localeCompare(b.closingDateExact ?? "")
       )
+      .slice(0, 6);
+  }, [activeRecords]);
+
+  const upcomingExams = useMemo(() => {
+    return activeRecords
+      .filter(
+        (r) =>
+          r.category === "UPCOMING_EXAM" &&
+          isWithinDayWindow(r.examDateExact, -7, 7)
+      )
+      .sort((a, b) =>
+        (a.examDateExact ?? "").localeCompare(b.examDateExact ?? "")
+      )
       .slice(0, 5);
   }, [activeRecords]);
 
-  const recentlyUpdated = useMemo(() => {
-    return [...activeRecords]
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, 5);
-  }, [activeRecords]);
+  const globalSearchResults = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return [...activeRecords, ...archivedRecords]
+      .filter((r) =>
+        [
+          r.institute,
+          r.post,
+          r.notificationNumber,
+          r.payLevel,
+          r.notes,
+          r.result,
+          r.rejectionReason,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(q)
+      )
+      .slice(0, 8);
+  }, [activeRecords, archivedRecords, query]);
 
   const defaultAddCategory: RecordCategory =
     active !== "DASHBOARD" &&
@@ -599,9 +601,13 @@ export default function Home() {
       ? active
       : "TO_APPLY";
 
+  const isDashboard = active === "DASHBOARD";
+
   return (
     <main
-      className={`relative min-h-screen overflow-hidden ${
+      className={`relative ${
+        isDashboard ? "min-h-screen lg:h-screen lg:overflow-hidden" : "min-h-screen"
+      } overflow-x-hidden ${
         dark ? "bg-[#242321]" : "bg-[#f1c5c2]"
       } p-0 transition-colors`}
     >
@@ -615,7 +621,9 @@ export default function Home() {
       </div>
 
       <div
-        className={`relative mx-auto flex min-h-screen w-full max-w-none overflow-hidden border-0 ${
+        className={`relative mx-auto flex ${
+          isDashboard ? "min-h-screen lg:h-full" : "min-h-screen"
+        } w-full max-w-none overflow-hidden border-0 ${
           dark
             ? "border-[#48443f] bg-[#302e2b] text-[#f3eee8]"
             : "border-white/70 bg-[#fcfaf7] text-[#292725]"
@@ -626,9 +634,9 @@ export default function Home() {
             type="button"
             title="GovTrack Dashboard"
             onClick={() => setActive("DASHBOARD")}
-            className="flex h-12 w-12 items-center justify-center bg-[#b9efdc] text-[#152e26]"
+            className="flex h-12 w-12 items-center justify-center bg-[#b9efdc] text-lg font-black tracking-tight text-[#152e26]"
           >
-            <BriefcaseBusiness size={23} strokeWidth={2.1} />
+            K
           </button>
 
           <div className="mt-8 flex flex-col items-center gap-1.5">
@@ -684,8 +692,8 @@ export default function Home() {
           </div>
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="px-5 pb-5 pt-7 sm:px-8 sm:pb-6 sm:pt-9 lg:px-10">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <header className="shrink-0 px-5 pb-6 pt-6 sm:px-8 sm:pb-7 sm:pt-7 lg:px-10">
             <div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
               <div className="flex items-center gap-3">
                 <button
@@ -702,33 +710,96 @@ export default function Home() {
                 </div>
                 <div>
                   <h1 className="text-[23px] font-medium tracking-[-0.045em] sm:text-[30px]">
-                    Welcome back, <span className="font-bold">Topper!</span>
+                    Welcome back, <span className="font-bold">Kartikey!</span>
                   </h1>
-                  <p className="mt-1 text-xs text-[#827b73] sm:text-sm">
-                    Your recruitment journey, all in one place.
-                  </p>
+                  {active === "DASHBOARD" ? (
+                    <p className="mt-1 text-xs text-[#827b73] sm:text-sm">
+                      Your recruitment journey, all in one place.
+                    </p>
+                  ) : (
+                    <p className="mt-1 flex items-center gap-1.5 text-xs text-[#827b73] sm:text-sm">
+                      <button
+                        type="button"
+                        onClick={() => setActive("DASHBOARD")}
+                        className="hover:text-[#292725] hover:underline"
+                      >
+                        Dashboard
+                      </button>
+                      <span>/</span>
+                      <span className="font-medium text-[#292725]">
+                        {navigation.find((n) => n.key === active)?.label ??
+                          "Settings"}
+                      </span>
+                    </p>
+                  )}
                 </div>
               </div>
 
-              <div className="flex min-w-0 items-center gap-2">
-                <label className="flex h-11 min-w-0 flex-1 items-center gap-2 border border-black/[0.04] bg-[#f2ece3] px-3.5 sm:min-w-[230px] xl:w-[330px] xl:flex-none">
-                  <Search size={18} className="shrink-0 text-[#665f56]" />
-                  <input
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search dashboard..."
-                    className="min-w-0 flex-1 bg-transparent text-xs text-[#292725] outline-none placeholder:text-[#81796f]"
-                  />
-                  {query && (
-                    <button
-                      type="button"
-                      onClick={() => setQuery("")}
-                      aria-label="Clear search"
-                    >
-                      <X size={15} className="text-[#81796f]" />
-                    </button>
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <div className="relative min-w-0 flex-1 sm:min-w-[240px] xl:w-[320px] xl:flex-none">
+                  <label className="flex h-11 w-full items-center gap-2 border border-black/[0.04] bg-[#f2ece3] px-3.5">
+                    <Search size={18} className="shrink-0 text-[#665f56]" />
+                    <input
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") setQuery("");
+                      }}
+                      placeholder="Search all records..."
+                      className="min-w-0 flex-1 bg-transparent text-sm text-[#292725] outline-none placeholder:text-[#81796f]"
+                    />
+                    {query && (
+                      <button
+                        type="button"
+                        onClick={() => setQuery("")}
+                        aria-label="Clear search"
+                      >
+                        <X size={15} className="text-[#81796f]" />
+                      </button>
+                    )}
+                  </label>
+
+                  {query.trim().length > 0 && (
+                    <div className="absolute left-0 right-0 top-12 z-40 max-h-80 overflow-y-auto border border-[#d7cbbd] bg-[#fcfaf7] shadow-xl">
+                      {globalSearchResults.length === 0 ? (
+                        <p className="p-3 text-xs text-[#756c61]">
+                          No matching records across any category.
+                        </p>
+                      ) : (
+                        <ul className="divide-y divide-[#eee8df]">
+                          {globalSearchResults.map((rec) => (
+                            <li key={rec.id}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setDetailRecord(rec);
+                                  setQuery("");
+                                }}
+                                className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left transition hover:bg-[#f2ece3]"
+                              >
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-semibold text-[#292725]">
+                                    {rec.institute} — {rec.post}
+                                  </p>
+                                  {rec.notificationNumber && (
+                                    <p className="truncate text-xs text-[#756c61]">
+                                      {rec.notificationNumber}
+                                    </p>
+                                  )}
+                                </div>
+                                <span className="shrink-0 bg-[#f2ece3] px-2 py-0.5 text-xs font-medium text-[#51483f]">
+                                  {rec.isArchived
+                                    ? "Archived"
+                                    : CATEGORY_LABELS[rec.category]}
+                                </span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   )}
-                </label>
+                </div>
                 <button
                   type="button"
                   onClick={() => openAddModal(defaultAddCategory)}
@@ -736,6 +807,32 @@ export default function Home() {
                 >
                   <Plus size={16} /> Add Record
                 </button>
+                <button
+                  type="button"
+                  onClick={() => void handleRetryExcelSync()}
+                  disabled={syncingExcel}
+                  title={
+                    excelStatus.lastSyncedAt
+                      ? `Last synced: ${new Date(
+                          excelStatus.lastSyncedAt
+                        ).toLocaleString()}`
+                      : "Sync Recruitment_Tracker.xlsx"
+                  }
+                  className="flex h-11 shrink-0 items-center gap-2 border border-[#d7cbbd] bg-[#f2ece3] px-3.5 text-xs font-medium text-[#39352f] transition hover:bg-[#eae1d6] disabled:opacity-60"
+                >
+                  <RefreshCw
+                    size={14}
+                    className={syncingExcel ? "animate-spin" : ""}
+                  />
+                  {syncingExcel ? "Syncing..." : "Sync"}
+                </button>
+                <a
+                  href="/api/excel/download"
+                  download="Recruitment_Tracker.xlsx"
+                  className="flex h-11 shrink-0 items-center gap-2 bg-[#b9efdc] px-3.5 text-xs font-medium text-[#173b2e] transition hover:bg-[#a3e5ce]"
+                >
+                  Export <Download size={15} />
+                </a>
               </div>
             </div>
 
@@ -772,63 +869,6 @@ export default function Home() {
                 </button>
               </nav>
             )}
-
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-              <nav className="flex max-w-full flex-wrap items-center gap-1.5">
-                {[
-                  { key: "DASHBOARD" as NavKey, label: "Dashboard" },
-                  { key: "TO_APPLY" as NavKey, label: "To Apply" },
-                  { key: "UPCOMING_EXAM" as NavKey, label: "Exams" },
-                  { key: "WAITING_FOR_RESULTS" as NavKey, label: "Results" },
-                  { key: "NOTIFICATION_TO_COME" as NavKey, label: "Upcoming Notices" },
-                  { key: "REJECTED_POSTS" as NavKey, label: "Rejected" },
-                  { key: "ARCHIVE" as NavKey, label: "Archive" },
-                  { key: "HISTORY" as NavKey, label: "History" },
-                ].map((tab) => (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => setActive(tab.key)}
-                    className={`px-3.5 py-2.5 text-xs transition sm:text-sm ${
-                      active === tab.key
-                        ? "bg-[#242321] text-white shadow-[0_3px_0_rgba(0,0,0,0.12)]"
-                        : "bg-[#f2ece3] text-[#39352f] hover:bg-[#eae1d6]"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </nav>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void handleRetryExcelSync()}
-                  disabled={syncingExcel}
-                  title={
-                    excelStatus.lastSyncedAt
-                      ? `Last synced: ${new Date(
-                          excelStatus.lastSyncedAt
-                        ).toLocaleString()}`
-                      : "Sync Recruitment_Tracker.xlsx"
-                  }
-                  className="flex h-10 items-center gap-2 border border-[#d7cbbd] bg-[#f2ece3] px-3 text-xs font-medium text-[#39352f] transition hover:bg-[#eae1d6] disabled:opacity-60"
-                >
-                  <RefreshCw
-                    size={14}
-                    className={syncingExcel ? "animate-spin" : ""}
-                  />
-                  {syncingExcel ? "Syncing..." : "Sync"}
-                </button>
-                <a
-                  href="/api/excel/download"
-                  download="Recruitment_Tracker.xlsx"
-                  className="flex h-10 items-center gap-2 bg-[#b9efdc] px-3.5 text-xs font-medium text-[#173b2e] transition hover:bg-[#a3e5ce]"
-                >
-                  Export <Download size={15} />
-                </a>
-              </div>
-            </div>
 
             {excelStatus.pending && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-[#d6b06b] bg-[#f8e2b9] px-4 py-3 text-xs text-[#6b4810]">
@@ -870,7 +910,11 @@ export default function Home() {
             )}
           </header>
 
-          <div className="flex-1 px-5 pb-7 sm:px-8 lg:px-10">
+          <div
+            className={`flex min-h-0 flex-1 flex-col px-5 pb-5 sm:px-8 lg:px-10 ${
+              isDashboard ? "lg:overflow-hidden" : ""
+            }`}
+          >
             {active === "SETTINGS" ? (
               <div className="space-y-5">
                 <section className="bg-[#f2ece3] p-6">
@@ -1031,8 +1075,9 @@ export default function Home() {
                 onRequestDelete={setDeleteTarget}
               />
             ) : (
-              <>
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <div className="flex min-h-0 flex-1 flex-col gap-6">
+                {/* Row 1: 3 Summary Metric Cards */}
+                <div className="grid shrink-0 grid-cols-1 gap-3 md:grid-cols-3">
                   {[
                     {
                       title: "Applications to Apply",
@@ -1067,7 +1112,7 @@ export default function Home() {
                     },
                   ].map(({ title, target, value, note, color, icon: Icon }) => (
                     <div key={title} className="bg-[#f1ece3] p-2">
-                      <div className="flex items-center justify-between px-2.5 pb-2 pt-1">
+                      <div className="flex items-center justify-between px-2.5 pb-1.5 pt-0.5">
                         <div className="flex items-center gap-2">
                           <span className={`h-3 w-[4px] ${tones[color]}`} />
                           <h2 className="text-xs font-medium text-[#39352f]">
@@ -1084,99 +1129,68 @@ export default function Home() {
                         </button>
                       </div>
 
-                      <div className={`min-h-[122px] p-4 ${tones[color]}`}>
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="text-[32px] font-semibold leading-none tracking-[-0.06em] text-[#242321]">
+                      <div className={`p-3.5 ${tones[color]}`}>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-[28px] font-semibold leading-none tracking-[-0.06em] text-[#242321]">
                             {value}
                           </p>
-                          <span className="flex h-9 w-9 items-center justify-center bg-white/65 text-[#292725]">
-                            <Icon size={17} />
+                          <span className="flex h-8 w-8 items-center justify-center bg-white/65 text-[#292725]">
+                            <Icon size={16} />
                           </span>
                         </div>
-                        <p className="mt-3 text-[11px] text-[#51483f]">{note}</p>
-                        <button
-                          type="button"
-                          onClick={() => setActive(target)}
-                          className="mt-3 flex items-center gap-2 text-[11px] font-medium text-[#39352f] hover:underline"
-                        >
-                          See details <ArrowUpRight size={14} />
-                        </button>
+                        <div className="mt-2.5">
+                          <p className="text-xs text-[#51483f]">{note}</p>
+                        </div>
                       </div>
                     </div>
                   ))}
                 </div>
 
-                <div className="mt-5 grid grid-cols-1 items-start gap-5 2xl:grid-cols-[1.65fr_0.85fr]">
-                  <section className="min-w-0 bg-white p-4 sm:p-6">
+                {/* Row 2: 2 Equal Side-by-Side Panels filling remaining viewport height */}
+                <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
+                  {/* Left: Applications (To Apply) — Clean Hairline SaaS Cards + Status Rails */}
+                  <section className="flex min-h-0 flex-col border border-[#e5ddd2] bg-white p-4 sm:p-5">
                     <SectionTitle
-                      title="Recruitment Timeline"
-                      subtitle="Your live opportunities and milestones from SQLite."
-                      actionLabel="View To Apply"
+                      title="Applications (To Apply)"
+                      subtitle="Closing within 7 days or overdue."
+                      actionLabel="View all"
                       onAction={() => setActive("TO_APPLY")}
                     />
-
-                    <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap gap-2">
-                        {[
-                          { id: "all" as const, label: "All activity" },
-                          { id: "applications" as const, label: "Applications" },
-                          { id: "exams" as const, label: "Exams" },
-                        ].map((f) => (
+                    <div className="min-h-0 flex-1 space-y-2.5 overflow-hidden">
+                      {loading ? (
+                        <div className="bg-[#faf7f1] p-6 text-center text-xs text-[#827b73]">
+                          Loading applications...
+                        </div>
+                      ) : toApplyList.length === 0 ? (
+                        <div className="border border-dashed border-[#d7cbbd] bg-[#faf7f1] p-6 text-center">
+                          <p className="text-xs font-medium text-[#39352f]">
+                            No applications closing in the next 7 days.
+                          </p>
                           <button
-                            key={f.id}
                             type="button"
-                            onClick={() => setTimelineFilter(f.id)}
-                            className={`px-3 py-2 text-[10px] ${
-                              timelineFilter === f.id
-                                ? "bg-[#242321] text-white"
-                                : "bg-[#f2ece3] text-[#665f56] hover:bg-[#eae1d6]"
-                            }`}
+                            onClick={() => setActive("TO_APPLY")}
+                            className="mt-3 inline-flex items-center gap-1.5 bg-[#242321] px-3.5 py-2 text-xs font-medium text-white"
                           >
-                            {f.label}
+                            View all To Apply
                           </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {loading ? (
-                      <div className="border border-[#eee8df] bg-[#faf7f1] p-6 text-center text-xs text-[#827b73]">
-                        Loading timeline...
-                      </div>
-                    ) : timelineRecords.length === 0 ? (
-                      <div className="border border-dashed border-[#d7cbbd] bg-[#faf7f1] p-6 text-center">
-                        <p className="text-xs font-medium text-[#39352f]">
-                          No active records match your current view.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => openAddModal("TO_APPLY")}
-                          className="mt-3 inline-flex items-center gap-1.5 bg-[#242321] px-3.5 py-2 text-xs font-medium text-white"
-                        >
-                          <Plus size={14} /> Add your first record
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="space-y-2.5">
-                        {timelineRecords.map((item) => {
-                          const dateText =
-                            item.closingDateText ||
-                            item.examDateText ||
-                            item.expectedDateText ||
-                            item.resultDateText ||
-                            "No date added";
-                          const deadline =
-                            item.category === "TO_APPLY"
-                              ? getDeadlineUrgency(item.closingDateExact)
-                              : null;
-                          const toneKey =
-                            item.category === "TO_APPLY"
-                              ? "pink"
-                              : item.category === "UPCOMING_EXAM"
-                              ? "yellow"
-                              : item.category === "WAITING_FOR_RESULTS"
-                              ? "purple"
-                              : "blue";
-
+                        </div>
+                      ) : (
+                        toApplyList.map((item) => {
+                          const deadline = getDeadlineUrgency(
+                            item.closingDateExact
+                          );
+                          const badgeCls =
+                            deadline.urgency === "red"
+                              ? "bg-[#242321] text-white"
+                              : deadline.urgency === "amber"
+                              ? "bg-[#fde68a] text-[#3d2c00]"
+                              : "bg-[#f2ece3] text-[#51483f]";
+                          const railCls =
+                            deadline.urgency === "red"
+                              ? "border-l-4 border-l-[#242321]"
+                              : deadline.urgency === "amber"
+                              ? "border-l-4 border-l-[#b45309]"
+                              : "";
                           return (
                             <div
                               key={item.id}
@@ -1189,335 +1203,183 @@ export default function Home() {
                                   setDetailRecord(item);
                                 }
                               }}
-                              className="grid cursor-pointer grid-cols-1 gap-2 transition hover:opacity-95 focus:outline-2 focus:outline-[#242321] sm:grid-cols-4"
+                              className={`group flex cursor-pointer items-center justify-between gap-3 border border-[#e5ddd2] bg-[#fcfaf7] p-3 transition hover:border-[#242321]/40 focus:outline-2 focus:outline-[#242321] ${railCls}`}
                             >
-                              <div
-                                className={`sm:col-span-2 border border-black/[0.025] p-3 ${tones[toneKey]}`}
-                              >
-                                <div className="flex items-start gap-2">
-                                  <span className="mt-0.5 bg-white/65 p-1.5 text-[#51483f]">
-                                    <Building2 size={14} />
-                                  </span>
-                                  <div className="min-w-0">
-                                    <p className="truncate text-xs font-semibold text-[#292725]">
-                                      {item.institute}
-                                    </p>
-                                    <p className="mt-0.5 truncate text-[11px] text-[#51483f]">
-                                      {item.post}
-                                    </p>
-                                  </div>
+                              <div className="flex min-w-0 flex-1 items-center gap-3">
+                                <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-[#f4c7c6] text-[#292725]">
+                                  <Building2 size={16} />
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-semibold text-[#1c1b19]">
+                                    {item.institute}
+                                  </p>
+                                  <p className="mt-0.5 truncate text-xs text-[#51483f]">
+                                    {item.post}
+                                  </p>
                                 </div>
                               </div>
-                              <div className="sm:col-span-2 flex items-center justify-between gap-2 bg-[#faf7f1] px-3 py-3">
-                                <div>
-                                  <p className="text-[11px] font-medium text-[#51483f]">
-                                    {dateText}
+
+                              <div className="flex shrink-0 items-center gap-4">
+                                <div className="flex flex-col items-start gap-1">
+                                  {item.closingDateExact && (
+                                    <span
+                                      className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold ${badgeCls}`}
+                                    >
+                                      {deadline.urgency === "red" ? (
+                                        <AlertCircle size={12} />
+                                      ) : deadline.urgency === "amber" ? (
+                                        <Clock size={12} />
+                                      ) : null}
+                                      {deadline.label}
+                                    </span>
+                                  )}
+                                  <span className="text-xs font-medium text-[#51483f]">
+                                    {formatDisplayDate(
+                                      item.closingDateExact,
+                                      item.closingDateText
+                                    ) || "No date"}
+                                  </span>
+                                </div>
+
+                                <div className="hidden min-w-[92px] text-right sm:block">
+                                  <p className="truncate text-xs font-medium text-[#292725]">
+                                    {item.fees === "0"
+                                      ? "Free (₹0)"
+                                      : item.fees || "Fee: —"}
                                   </p>
-                                  <p className="mt-0.5 text-[10px] text-[#827b73]">
-                                    {CATEGORY_LABELS[item.category]}
+                                  <p className="mt-0.5 truncate text-xs text-[#827b73]">
+                                    {item.vacancies
+                                      ? `${item.vacancies} vacancies`
+                                      : "Vacancies: —"}
                                   </p>
                                 </div>
-                                {deadline && item.closingDateExact && (
-                                  <span
-                                    className={`px-2 py-0.5 text-[10px] font-semibold ${
-                                      deadline.urgency === "red"
-                                        ? "bg-[#f4c7c6] text-[#7a2320]"
-                                        : deadline.urgency === "amber"
-                                        ? "bg-[#f8e2b9] text-[#6b4810]"
-                                        : "bg-[#f2ece3] text-[#51483f]"
-                                    }`}
-                                  >
-                                    {deadline.label}
-                                  </span>
-                                )}
+
+                                <span className="hidden text-xs font-medium text-[#51483f] opacity-0 transition group-hover:opacity-100 xl:inline">
+                                  Open →
+                                </span>
                               </div>
                             </div>
                           );
-                        })}
-                      </div>
-                    )}
-
-                    <div className="mt-4 flex items-center gap-2 bg-[#f7f2ea] p-3">
-                      <CircleDot size={15} className="shrink-0 text-[#9c8d78]" />
-                      <p className="text-[10px] leading-5 text-[#756c61]">
-                        Click any row above to inspect full details, move
-                        categories, or view change history.
-                      </p>
+                        })
+                      )}
                     </div>
                   </section>
 
-                  <div className="flex min-w-0 flex-col gap-4">
-                    <section className="bg-[#f1ece3] p-5">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <h2 className="text-[19px] font-semibold tracking-tight">
-                            Recruitment Insights
-                          </h2>
-                          <p className="mt-1 text-[11px] text-[#827b73]">
-                            Live database summary.
-                          </p>
-                        </div>
-                        <span className="shrink-0 bg-[#f3c9c6] px-2.5 py-1.5 text-[9px] text-[#664340]">
-                          SQLite Active
-                        </span>
-                      </div>
-
-                      <div className="mt-4 grid grid-cols-2 gap-2">
-                        <div className="bg-white p-3">
-                          <p className="text-[10px] text-[#827b73]">
-                            Total Active
-                          </p>
-                          <p className="mt-1 text-xl font-semibold text-[#292725]">
-                            {counts.totalActive}
-                          </p>
-                        </div>
-                        <div className="bg-white p-3">
-                          <p className="text-[10px] text-[#827b73]">
-                            Notices Soon
-                          </p>
-                          <p className="mt-1 text-xl font-semibold text-[#292725]">
-                            {counts.byCategory.NOTIFICATION_TO_COME}
-                          </p>
-                        </div>
-                        <div className="bg-white p-3">
-                          <p className="text-[10px] text-[#827b73]">
-                            Declared Results
-                          </p>
-                          <p className="mt-1 text-xl font-semibold text-[#292725]">
-                            {counts.byCategory.DECLARED_RESULTS}
-                          </p>
-                        </div>
-                        <div className="bg-white p-3">
-                          <p className="text-[10px] text-[#827b73]">Archived</p>
-                          <p className="mt-1 text-xl font-semibold text-[#292725]">
-                            {archivedRecords.length}
-                          </p>
-                        </div>
-                      </div>
-                    </section>
-
-                    <section className="bg-[#f1ece3] p-5">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <h2 className="text-[19px] font-semibold tracking-tight">
-                            Next on your list
-                          </h2>
-                          <p className="mt-1 text-[11px] text-[#827b73]">
-                            Upcoming exams from your tracker.
-                          </p>
-                        </div>
-                        <CalendarDays size={21} className="text-[#756c61]" />
-                      </div>
-
-                      <div className="mt-4 space-y-2">
-                        {upcomingExams.map((exam) => (
-                          <div
-                            key={exam.id}
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => setDetailRecord(exam)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === " ") {
-                                e.preventDefault();
-                                setDetailRecord(exam);
-                              }
-                            }}
-                            className="cursor-pointer bg-[#d8d1fa] p-3.5 transition hover:opacity-95 focus:outline-2 focus:outline-[#242321]"
-                          >
-                            <div className="flex items-start gap-3">
-                              <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-white/70">
-                                <GraduationCap size={18} />
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <p className="truncate text-xs font-semibold text-[#292725]">
-                                  {exam.institute}
-                                </p>
-                                <p className="mt-1 truncate text-[10px] leading-4 text-[#51483f]">
-                                  {exam.post}
-                                </p>
-                                <p className="mt-1.5 text-[10px] text-[#665f56]">
-                                  {exam.examDateText || "Exam date TBA"}
-                                </p>
-                              </div>
-                              <ArrowUpRight
-                                size={15}
-                                className="shrink-0 text-[#51483f]"
-                              />
-                            </div>
-                          </div>
-                        ))}
-                        {upcomingExams.length === 0 && (
-                          <p className="bg-white p-4 text-xs text-[#827b73]">
-                            No upcoming exams recorded yet.
-                          </p>
-                        )}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setActive("UPCOMING_EXAM")}
-                        className="mt-3 flex w-full items-center justify-center gap-2 border border-[#dfd6ca] bg-white/60 py-3 text-xs font-medium text-[#39352f] transition hover:bg-white"
-                      >
-                        View upcoming exams <ArrowUpRight size={15} />
-                      </button>
-                    </section>
-                  </div>
-                </div>
-
-                <section className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
-                  <div className="bg-white p-5 sm:p-6">
+                  {/* Right: Upcoming Exams — Matching Hairline SaaS Cards + Blue Status Rails */}
+                  <section className="flex min-h-0 flex-col border border-[#e5ddd2] bg-white p-4 sm:p-5">
                     <SectionTitle
-                      title="Closing-Soon Deadlines"
-                      subtitle="Exact application closing dates (overdue, 7-day amber, or upcoming)."
-                      actionLabel="Open To Apply"
-                      onAction={() => setActive("TO_APPLY")}
+                      title="Upcoming Exams"
+                      subtitle="Exams within 7 days."
+                      actionLabel="View all"
+                      onAction={() => setActive("UPCOMING_EXAM")}
                     />
-                    {closingDeadlines.length === 0 ? (
-                      <p className="border border-dashed border-[#d7cbbd] bg-[#faf7f1] p-4 text-xs text-[#827b73]">
-                        No exact closing dates in To Apply yet.
-                      </p>
-                    ) : (
-                      <ul className="space-y-2">
-                        {closingDeadlines.map((rec) => {
-                          const dl = getDeadlineUrgency(rec.closingDateExact);
-                          const badgeCls =
-                            dl.urgency === "red"
-                              ? "bg-[#f4c7c6] text-[#7a2320]"
-                              : dl.urgency === "amber"
-                              ? "bg-[#f8e2b9] text-[#6b4810]"
-                              : "bg-[#f2ece3] text-[#51483f]";
+                    <div className="min-h-0 flex-1 space-y-2.5 overflow-hidden">
+                      {loading ? (
+                        <div className="bg-[#faf7f1] p-6 text-center text-xs text-[#827b73]">
+                          Loading upcoming exams...
+                        </div>
+                      ) : upcomingExams.length === 0 ? (
+                        <div className="border border-dashed border-[#d7cbbd] bg-[#faf7f1] p-6 text-center">
+                          <p className="text-xs font-medium text-[#39352f]">
+                            No exams scheduled within 7 days.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setActive("UPCOMING_EXAM")}
+                            className="mt-3 inline-flex items-center gap-1.5 bg-[#242321] px-3.5 py-2 text-xs font-medium text-white"
+                          >
+                            View all Upcoming Exams
+                          </button>
+                        </div>
+                      ) : (
+                        upcomingExams.map((exam) => {
+                          const passed = isPastExactDate(exam.examDateExact);
+                          const countdown = getDeadlineUrgency(
+                            exam.examDateExact
+                          );
+                          const examBadgeText = passed
+                            ? "Exam passed"
+                            : countdown.label === "Closes today"
+                            ? "Exam today"
+                            : countdown.label.replace("Due in ", "In ");
+                          const examBadgeCls = passed
+                            ? "border border-[#d7cbbd] bg-[#f2ece3] text-[#51483f]"
+                            : countdown.urgency === "red"
+                            ? "bg-[#242321] text-white"
+                            : "bg-[#dbeafe] text-[#1e3a8a]";
+                          const examRailCls = passed
+                            ? "border-l-4 border-l-[#a49a8e]"
+                            : countdown.urgency === "red"
+                            ? "border-l-4 border-l-[#242321]"
+                            : "border-l-4 border-l-[#2563eb]";
                           return (
-                            <li key={rec.id}>
-                              <button
-                                type="button"
-                                onClick={() => setDetailRecord(rec)}
-                                className="flex w-full items-center justify-between gap-3 border border-[#eee8df] bg-[#fcfaf7] px-3.5 py-2.5 text-left transition hover:border-[#d7cbbd]"
-                              >
+                            <div
+                              key={exam.id}
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => setDetailRecord(exam)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  setDetailRecord(exam);
+                                }
+                              }}
+                              className={`group flex cursor-pointer items-center justify-between gap-3 border border-[#e5ddd2] bg-[#fcfaf7] p-3 transition hover:border-[#242321]/40 focus:outline-2 focus:outline-[#242321] ${examRailCls}`}
+                            >
+                              <div className="flex min-w-0 flex-1 items-center gap-3">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-[#d8d1fa] text-[#292725]">
+                                  <GraduationCap size={17} />
+                                </div>
                                 <div className="min-w-0">
-                                  <p className="truncate text-xs font-semibold text-[#292725]">
-                                    {rec.institute} — {rec.post}
+                                  <p className="truncate text-sm font-semibold text-[#1c1b19]">
+                                    {exam.institute}
                                   </p>
-                                  <p className="mt-0.5 text-[10px] text-[#756c61]">
-                                    Closes: {rec.closingDateText}
+                                  <p className="mt-0.5 truncate text-xs text-[#51483f]">
+                                    {exam.post}
+                                    {exam.duration ? ` · ${exam.duration}` : ""}
+                                    {exam.vacancies
+                                      ? ` · ${exam.vacancies} vacancies`
+                                      : ""}
                                   </p>
                                 </div>
-                                <span
-                                  className={`shrink-0 px-2 py-0.5 text-[10px] font-semibold ${badgeCls}`}
-                                >
-                                  {dl.label}
-                                </span>
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </div>
-
-                  <div className="bg-white p-5 sm:p-6">
-                    <SectionTitle
-                      title="Recently Updated"
-                      subtitle="Latest edits and newly added records."
-                      actionLabel="View history"
-                      onAction={() => setActive("HISTORY")}
-                    />
-                    {recentlyUpdated.length === 0 ? (
-                      <p className="border border-dashed border-[#d7cbbd] bg-[#faf7f1] p-4 text-xs text-[#827b73]">
-                        No records updated yet.
-                      </p>
-                    ) : (
-                      <ul className="space-y-2">
-                        {recentlyUpdated.map((rec) => (
-                          <li key={rec.id}>
-                            <button
-                              type="button"
-                              onClick={() => setDetailRecord(rec)}
-                              className="flex w-full items-center justify-between gap-3 border border-[#eee8df] bg-[#fcfaf7] px-3.5 py-2.5 text-left transition hover:border-[#d7cbbd]"
-                            >
-                              <div className="min-w-0">
-                                <p className="truncate text-xs font-semibold text-[#292725]">
-                                  {rec.institute} — {rec.post}
-                                </p>
-                                <p className="mt-0.5 text-[10px] text-[#756c61]">
-                                  {CATEGORY_LABELS[rec.category]}
-                                </p>
                               </div>
-                              <span className="flex shrink-0 items-center gap-1 text-[10px] text-[#827b73]">
-                                <Clock size={12} />
-                                {new Date(rec.updatedAt).toLocaleDateString()}
-                              </span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </section>
 
-                <section className="mt-5 bg-white p-5 sm:p-6">
-                  <SectionTitle
-                    title="Your recruitment workspace"
-                    subtitle="Shortcuts to the areas you use most."
-                    actionLabel="View history"
-                    onAction={() => setActive("HISTORY")}
-                  />
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                    {[
-                      {
-                        title: "Application tracker",
-                        detail: `${counts.byCategory.TO_APPLY} active applications to track.`,
-                        icon: BriefcaseBusiness,
-                        color: "pink",
-                        target: "TO_APPLY" as NavKey,
-                      },
-                      {
-                        title: "Exam preparation",
-                        detail: `${counts.byCategory.UPCOMING_EXAM} upcoming exams with dates & syllabus.`,
-                        icon: GraduationCap,
-                        color: "purple",
-                        target: "UPCOMING_EXAM" as NavKey,
-                      },
-                      {
-                        title: "Results & history",
-                        detail: `${counts.byCategory.DECLARED_RESULTS} declared results · ${historyItems.length} logged changes.`,
-                        icon: History,
-                        color: "blue",
-                        target: "DECLARED_RESULTS" as NavKey,
-                      },
-                    ].map(({ title, detail, icon: Icon, color, target }) => (
-                      <button
-                        key={title}
-                        type="button"
-                        onClick={() => setActive(target)}
-                        className="flex items-start gap-3 border border-[#eee8df] p-4 text-left transition hover:border-[#d7cbbd] hover:bg-[#fcfaf7]"
-                      >
-                        <span
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center ${tones[color]}`}
-                        >
-                          <Icon size={19} />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-xs font-semibold text-[#39352f]">
-                            {title}
-                          </span>
-                          <span className="mt-1.5 block text-[11px] leading-5 text-[#827b73]">
-                            {detail}
-                          </span>
-                        </span>
-                        <ArrowUpRight
-                          size={15}
-                          className="shrink-0 text-[#a49a8e]"
-                        />
-                      </button>
-                    ))}
-                  </div>
-                </section>
+                              <div className="flex shrink-0 items-center gap-4">
+                                <div className="flex flex-col items-end gap-1">
+                                  {exam.examDateExact && (
+                                    <span
+                                      className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold ${examBadgeCls}`}
+                                    >
+                                      {passed ? (
+                                        <Check size={12} />
+                                      ) : countdown.urgency === "red" ? (
+                                        <AlertCircle size={12} />
+                                      ) : (
+                                        <CalendarDays size={12} />
+                                      )}
+                                      {examBadgeText}
+                                    </span>
+                                  )}
+                                  <span className="text-xs font-medium text-[#51483f]">
+                                    {formatDisplayDate(
+                                      exam.examDateExact,
+                                      exam.examDateText
+                                    ) || "Exam date TBA"}
+                                  </span>
+                                </div>
 
-                <footer className="flex flex-wrap items-center justify-between gap-2 py-5 text-[10px] text-[#968b7f]">
-                  <p>GovTrack · Personal workspace</p>
-                  <p>Local-first · SQLite authoritative storage</p>
-                </footer>
-              </>
+                                <span className="hidden text-xs font-medium text-[#51483f] opacity-0 transition group-hover:opacity-100 xl:inline">
+                                  Open →
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </section>
+                </div>
+              </div>
             )}
           </div>
         </div>

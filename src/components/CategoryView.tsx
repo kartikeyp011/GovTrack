@@ -1,10 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, Search, X } from "lucide-react";
+import { AlertCircle, Check, Clock, Plus, Search, X } from "lucide-react";
 import {
   CATEGORY_LABELS,
+  formatDisplayDate,
   getDeadlineUrgency,
+  isPastExactDate,
   type RecordCategory,
   type RecordDTO,
 } from "@/lib/types";
@@ -202,9 +204,9 @@ export function CategoryView({
         </div>
       ) : (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+          <table className="w-full min-w-[640px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-[#e3dcd2] bg-[#f7f2ea] text-[10px] font-semibold uppercase tracking-wider text-[#665f56]">
+              <tr className="border-b border-[#e3dcd2] bg-[#f7f2ea] text-xs font-semibold uppercase tracking-wider text-[#665f56]">
                 <th className="px-3 py-3">Institute &amp; Post</th>
                 <th className="px-3 py-3">Notification / Pay</th>
                 <th className="px-3 py-3">
@@ -239,9 +241,9 @@ export function CategoryView({
                 const deadline = getDeadlineUrgency(rec.closingDateExact);
                 const badgeCls =
                   deadline.urgency === "red"
-                    ? "bg-[#f4c7c6] text-[#7a2320] font-semibold"
+                    ? "bg-[#242321] text-white font-semibold"
                     : deadline.urgency === "amber"
-                    ? "bg-[#f8e2b9] text-[#6b4810] font-semibold"
+                    ? "bg-[#fde68a] text-[#3d2c00] font-semibold"
                     : "bg-[#f2ece3] text-[#51483f]";
 
                 return (
@@ -261,34 +263,39 @@ export function CategoryView({
                       <p className="font-semibold text-[#292725]">
                         {rec.institute}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-[#51483f]">
+                      <p className="mt-0.5 text-xs text-[#51483f]">
                         {rec.post}
                       </p>
                     </td>
 
-                    <td className="px-3 py-3 text-[11px] text-[#51483f]">
+                    <td className="px-3 py-3 text-xs text-[#51483f]">
                       <p>{rec.notificationNumber || "—"}</p>
                       {rec.payLevel && (
-                        <p className="mt-0.5 text-[10px] text-[#827b73]">
+                        <p className="mt-0.5 text-xs text-[#827b73]">
                           {rec.payLevel}
                         </p>
                       )}
                     </td>
 
-                    <td className="px-3 py-3 text-[11px]">
+                    <td className="px-3 py-3 text-xs">
                       {mode === "archive" ? (
-                        <span className="bg-[#f2ece3] px-2 py-1 text-[10px] text-[#51483f]">
+                        <span className="bg-[#f2ece3] px-2 py-1 text-xs text-[#51483f]">
                           {rec.originalCategory
                             ? CATEGORY_LABELS[rec.originalCategory]
                             : CATEGORY_LABELS[rec.category]}
                         </span>
                       ) : category === "UPCOMING_EXAM" ? (
-                        <div>
+                        <div className="flex flex-col items-start gap-1">
                           <p className="font-medium text-[#292725]">
-                            {rec.examDateText || "TBA"}
+                            {formatDisplayDate(rec.examDateExact, rec.examDateText) || "TBA"}
                           </p>
+                          {isPastExactDate(rec.examDateExact) && (
+                            <span className="inline-flex items-center gap-1 border border-[#d7cbbd] bg-[#f2ece3] px-2 py-0.5 text-xs font-semibold text-[#51483f]">
+                              <Check size={12} /> Exam passed
+                            </span>
+                          )}
                           {rec.duration && (
-                            <p className="mt-0.5 text-[10px] text-[#827b73]">
+                            <p className="text-xs text-[#827b73]">
                               {rec.duration}
                             </p>
                           )}
@@ -296,19 +303,26 @@ export function CategoryView({
                       ) : category === "WAITING_FOR_RESULTS" ||
                         category === "NOTIFICATION_TO_COME" ? (
                         <span className="text-[#292725]">
-                          {rec.expectedDateText || "Unknown"}
+                          {formatDisplayDate(rec.expectedDateExact, rec.expectedDateText) || "Unknown"}
                         </span>
                       ) : category === "DECLARED_RESULTS" ? (
                         <span className="text-[#292725]">
-                          {rec.resultDateText || "—"}
+                          {formatDisplayDate(rec.resultDateExact, rec.resultDateText) || "—"}
                         </span>
                       ) : (
                         <div className="flex flex-col items-start gap-1">
                           <span className="text-[#292725]">
-                            {rec.closingDateText || "—"}
+                            {formatDisplayDate(rec.closingDateExact, rec.closingDateText) || "—"}
                           </span>
                           {rec.closingDateExact && (
-                            <span className={`px-2 py-0.5 text-[10px] ${badgeCls}`}>
+                            <span
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs ${badgeCls}`}
+                            >
+                              {deadline.urgency === "red" ? (
+                                <AlertCircle size={12} />
+                              ) : deadline.urgency === "amber" ? (
+                                <Clock size={12} />
+                              ) : null}
                               {deadline.label}
                             </span>
                           )}
@@ -316,7 +330,7 @@ export function CategoryView({
                       )}
                     </td>
 
-                    <td className="max-w-[260px] px-3 py-3 text-[11px] text-[#51483f]">
+                    <td className="max-w-[260px] px-3 py-3 text-xs text-[#51483f]">
                       {mode === "archive" ? (
                         rec.archivedAt
                           ? new Date(rec.archivedAt).toLocaleDateString()
