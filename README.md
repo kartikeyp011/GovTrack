@@ -27,6 +27,12 @@ It runs locally on your Windows computer without requiring cloud hosting, remote
 
 ---
 
+### Quick Windows Launcher
+
+Double-click `Start-GovTrack.bat` in the project root (or create a Desktop shortcut to it). It applies any pending migrations, starts the production server minimized, and opens GovTrack in Edge/Chrome App Mode at `http://localhost:3000`. Use `Stop-GovTrack.bat` to stop the background server window.
+
+---
+
 ## Installation & Startup
 
 1. Install dependencies:
