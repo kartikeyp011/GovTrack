@@ -1,0 +1,356 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Plus, Search, X } from "lucide-react";
+import {
+  CATEGORY_LABELS,
+  getDeadlineUrgency,
+  type RecordCategory,
+  type RecordDTO,
+} from "@/lib/types";
+import { RecordRowMenu } from "@/components/RecordRowMenu";
+
+interface CategoryViewProps {
+  mode: "category" | "archive";
+  category?: RecordCategory;
+  records: RecordDTO[];
+  loading: boolean;
+  initialSearch?: string;
+  onAddNew: (category: RecordCategory) => void;
+  onSelectRecord: (record: RecordDTO) => void;
+  onEdit: (record: RecordDTO) => void;
+  onMove: (record: RecordDTO, targetCategory: RecordCategory) => void;
+  onArchive: (record: RecordDTO) => void;
+  onRestore: (record: RecordDTO) => void;
+  onRequestDelete: (record: RecordDTO) => void;
+}
+
+type SortKey = "updatedAt" | "institute" | "closingDateExact" | "examDateExact";
+
+export function CategoryView({
+  mode,
+  category,
+  records,
+  loading,
+  initialSearch = "",
+  onAddNew,
+  onSelectRecord,
+  onEdit,
+  onMove,
+  onArchive,
+  onRestore,
+  onRequestDelete,
+}: CategoryViewProps) {
+  const [search, setSearch] = useState(initialSearch);
+  const [sortBy, setSortBy] = useState<SortKey>("updatedAt");
+  const [urgencyFilter, setUrgencyFilter] = useState<"all" | "urgent">("all");
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = records.filter((rec) => {
+      if (mode === "archive") {
+        if (!rec.isArchived) return false;
+      } else {
+        if (rec.isArchived || rec.category !== category) return false;
+      }
+
+      if (urgencyFilter === "urgent") {
+        const { urgency } = getDeadlineUrgency(rec.closingDateExact);
+        if (urgency !== "red" && urgency !== "amber") return false;
+      }
+
+      if (!q) return true;
+      const haystack = [
+        rec.institute,
+        rec.post,
+        rec.notificationNumber,
+        rec.payLevel,
+        rec.notes,
+        rec.syllabus,
+        rec.result,
+        rec.rejectionReason,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+
+    return [...list].sort((a, b) => {
+      if (sortBy === "institute") {
+        return a.institute.localeCompare(b.institute);
+      }
+      if (sortBy === "closingDateExact") {
+        const da = a.closingDateExact ?? "9999-99-99";
+        const db = b.closingDateExact ?? "9999-99-99";
+        return da.localeCompare(db);
+      }
+      if (sortBy === "examDateExact") {
+        const da = a.examDateExact ?? "9999-99-99";
+        const db = b.examDateExact ?? "9999-99-99";
+        return da.localeCompare(db);
+      }
+      return b.updatedAt.localeCompare(a.updatedAt);
+    });
+  }, [records, mode, category, search, sortBy, urgencyFilter]);
+
+  const title =
+    mode === "archive"
+      ? "Archive"
+      : category
+      ? CATEGORY_LABELS[category]
+      : "Records";
+
+  return (
+    <section className="border border-[#e9dfd2] bg-white p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eee8df] pb-4">
+        <div className="flex items-center gap-3">
+          <h2 className="text-lg font-semibold text-[#292725]">{title}</h2>
+          <span className="bg-[#f2ece3] px-2.5 py-1 text-xs font-medium text-[#51483f]">
+            {filtered.length}
+          </span>
+        </div>
+
+        {mode === "category" && category && (
+          <button
+            type="button"
+            onClick={() => onAddNew(category)}
+            className="flex items-center gap-2 bg-[#242321] px-4 py-2.5 text-xs font-medium text-white hover:bg-black"
+          >
+            <Plus size={15} /> Add Record
+          </button>
+        )}
+      </div>
+
+      {/* Controls: Search, Filter, Sort */}
+      <div className="mt-4 flex flex-wrap items-center gap-2.5">
+        <label className="flex h-10 min-w-[220px] flex-1 items-center gap-2 border border-[#e3dcd2] bg-[#faf7f1] px-3">
+          <Search size={15} className="shrink-0 text-[#756c61]" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={`Search ${title.toLowerCase()}...`}
+            className="min-w-0 flex-1 bg-transparent text-xs text-[#292725] outline-none placeholder:text-[#827b73]"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              aria-label="Clear search"
+              className="text-[#827b73] hover:text-black"
+            >
+              <X size={14} />
+            </button>
+          )}
+        </label>
+
+        {mode === "category" && category === "TO_APPLY" && (
+          <select
+            aria-label="Filter by deadline urgency"
+            value={urgencyFilter}
+            onChange={(e) =>
+              setUrgencyFilter(e.target.value as "all" | "urgent")
+            }
+            className="h-10 border border-[#e3dcd2] bg-[#faf7f1] px-3 text-xs text-[#292725]"
+          >
+            <option value="all">All deadlines</option>
+            <option value="urgent">Closing soon / overdue</option>
+          </select>
+        )}
+
+        <select
+          aria-label="Sort records"
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as SortKey)}
+          className="h-10 border border-[#e3dcd2] bg-[#faf7f1] px-3 text-xs text-[#292725]"
+        >
+          <option value="updatedAt">Sort: Recently updated</option>
+          <option value="institute">Sort: Institute (A–Z)</option>
+          <option value="closingDateExact">Sort: Closing date</option>
+          <option value="examDateExact">Sort: Exam date</option>
+        </select>
+      </div>
+
+      {/* Table / Empty / Loading */}
+      {loading ? (
+        <div className="mt-6 border border-[#eee8df] bg-[#faf7f1] p-8 text-center text-xs text-[#827b73]">
+          Loading records...
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="mt-6 border border-dashed border-[#d7cbbd] bg-[#faf7f1] p-8 text-center">
+          <p className="text-sm font-medium text-[#39352f]">
+            {search || urgencyFilter !== "all"
+              ? "No matching records found."
+              : mode === "archive"
+              ? "Your archive is empty."
+              : `No records in ${title} yet.`}
+          </p>
+          <p className="mt-1 text-xs text-[#827b73]">
+            {mode === "archive"
+              ? "Archived records can be restored to their original category at any time."
+              : "Add a recruitment record to start tracking it here."}
+          </p>
+          {mode === "category" && category && !search && (
+            <button
+              type="button"
+              onClick={() => onAddNew(category)}
+              className="mt-4 inline-flex items-center gap-2 bg-[#242321] px-4 py-2 text-xs font-medium text-white hover:bg-black"
+            >
+              <Plus size={14} /> Add first record
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-[#e3dcd2] bg-[#f7f2ea] text-[10px] font-semibold uppercase tracking-wider text-[#665f56]">
+                <th className="px-3 py-3">Institute &amp; Post</th>
+                <th className="px-3 py-3">Notification / Pay</th>
+                <th className="px-3 py-3">
+                  {mode === "archive"
+                    ? "Original Category"
+                    : category === "UPCOMING_EXAM"
+                    ? "Exam Date & Duration"
+                    : category === "WAITING_FOR_RESULTS"
+                    ? "Expected Timeline"
+                    : category === "DECLARED_RESULTS"
+                    ? "Result Date"
+                    : category === "NOTIFICATION_TO_COME"
+                    ? "Expected Date"
+                    : "Closing Date"}
+                </th>
+                <th className="px-3 py-3">
+                  {mode === "archive"
+                    ? "Archived On"
+                    : category === "REJECTED_POSTS"
+                    ? "Rejection Reason"
+                    : category === "DECLARED_RESULTS"
+                    ? "Result"
+                    : category === "WAITING_FOR_RESULTS"
+                    ? "Next Stage"
+                    : "Vacancies / Fees"}
+                </th>
+                <th className="w-12 px-3 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#eee8df]">
+              {filtered.map((rec) => {
+                const deadline = getDeadlineUrgency(rec.closingDateExact);
+                const badgeCls =
+                  deadline.urgency === "red"
+                    ? "bg-[#f4c7c6] text-[#7a2320] font-semibold"
+                    : deadline.urgency === "amber"
+                    ? "bg-[#f8e2b9] text-[#6b4810] font-semibold"
+                    : "bg-[#f2ece3] text-[#51483f]";
+
+                return (
+                  <tr
+                    key={rec.id}
+                    onClick={() => onSelectRecord(rec)}
+                    className="cursor-pointer transition hover:bg-[#faf7f1]"
+                  >
+                    <td className="px-3 py-3">
+                      <p className="font-semibold text-[#292725]">
+                        {rec.institute}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#51483f]">
+                        {rec.post}
+                      </p>
+                    </td>
+
+                    <td className="px-3 py-3 text-[11px] text-[#51483f]">
+                      <p>{rec.notificationNumber || "—"}</p>
+                      {rec.payLevel && (
+                        <p className="mt-0.5 text-[10px] text-[#827b73]">
+                          {rec.payLevel}
+                        </p>
+                      )}
+                    </td>
+
+                    <td className="px-3 py-3 text-[11px]">
+                      {mode === "archive" ? (
+                        <span className="bg-[#f2ece3] px-2 py-1 text-[10px] text-[#51483f]">
+                          {rec.originalCategory
+                            ? CATEGORY_LABELS[rec.originalCategory]
+                            : CATEGORY_LABELS[rec.category]}
+                        </span>
+                      ) : category === "UPCOMING_EXAM" ? (
+                        <div>
+                          <p className="font-medium text-[#292725]">
+                            {rec.examDateText || "TBA"}
+                          </p>
+                          {rec.duration && (
+                            <p className="mt-0.5 text-[10px] text-[#827b73]">
+                              {rec.duration}
+                            </p>
+                          )}
+                        </div>
+                      ) : category === "WAITING_FOR_RESULTS" ||
+                        category === "NOTIFICATION_TO_COME" ? (
+                        <span className="text-[#292725]">
+                          {rec.expectedDateText || "Unknown"}
+                        </span>
+                      ) : category === "DECLARED_RESULTS" ? (
+                        <span className="text-[#292725]">
+                          {rec.resultDateText || "—"}
+                        </span>
+                      ) : (
+                        <div className="flex flex-col items-start gap-1">
+                          <span className="text-[#292725]">
+                            {rec.closingDateText || "—"}
+                          </span>
+                          {rec.closingDateExact && (
+                            <span className={`px-2 py-0.5 text-[10px] ${badgeCls}`}>
+                              {deadline.label}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </td>
+
+                    <td className="max-w-[260px] px-3 py-3 text-[11px] text-[#51483f]">
+                      {mode === "archive" ? (
+                        rec.archivedAt
+                          ? new Date(rec.archivedAt).toLocaleDateString()
+                          : "—"
+                      ) : category === "REJECTED_POSTS" ? (
+                        <p className="line-clamp-2">
+                          {rec.rejectionReason || "—"}
+                        </p>
+                      ) : category === "DECLARED_RESULTS" ? (
+                        <p className="line-clamp-2">{rec.result || "—"}</p>
+                      ) : category === "WAITING_FOR_RESULTS" ? (
+                        <p className="line-clamp-2">{rec.nextStage || "—"}</p>
+                      ) : (
+                        <div>
+                          <p>{rec.vacancies ? `${rec.vacancies} vac.` : "—"}</p>
+                          {rec.fees && (
+                            <p className="mt-0.5 truncate text-[10px] text-[#827b73]">
+                              {rec.fees}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </td>
+
+                    <td className="px-3 py-3 text-right">
+                      <RecordRowMenu
+                        record={rec}
+                        onEdit={onEdit}
+                        onMove={onMove}
+                        onArchive={onArchive}
+                        onRestore={onRestore}
+                        onRequestDelete={onRequestDelete}
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}

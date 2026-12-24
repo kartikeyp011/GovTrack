@@ -1,31 +1,24 @@
 # GovTrack — Development Progress Log
 
 ## Current Milestone
-**Milestone 2 — Core Record Operations** (Completed — awaiting user approval for Milestone 3)
+**Milestone 3 — Connect the Existing UI** (Completed — awaiting user approval for Milestone 4)
 
 ---
 
 ## Completed Tasks
 
+### Milestone 3 — Connect the Existing UI
+- Created `src/lib/types.ts` with client DTO types, category ordering/labels, and `getDeadlineUrgency()` (exact `YYYY-MM-DD` dates only: red = overdue/today, amber = within 7 days, neutral = later/approximate/unknown).
+- Created `src/components/ConfirmDialog.tsx` for explicit permanent deletion confirmation.
+- Created `src/components/RecordRowMenu.tsx` for three-dot row actions (Edit, Move Category, Archive/Restore, Delete Permanently).
+- Created `src/components/RecordFormModal.tsx` with grouped form sections, Pay Level `<datalist>` suggestions, toggleable extra category fields, duplicate warning (`409 DUPLICATE_WARNING`) with deliberate "Create/Save Anyway" confirmation, and validation error banners.
+- Created `src/components/RecordDetailModal.tsx` for row-click inspection of all stored fields (including fields preserved from prior categories), clickable external links, quick actions, and per-record change history.
+- Created `src/components/CategoryView.tsx` for all 6 active categories and Archive (search, sort, deadline urgency filter, empty/loading states, deadline badges).
+- Created `src/components/HistoryView.tsx` for the indefinite Change History log.
+- Connected `src/app/page.tsx` and updated `src/app/layout.tsx` metadata while preserving the pastel pink/cream aesthetic, left icon sidebar, and global square corners (`border-radius: 0 !important`).
+
 ### Milestone 2 — Core Record Operations
-- Created `src/lib/errors.ts` with typed `AppError`, `NotFoundError`, `ValidationError`, `DuplicateWarningError`, and `toErrorResponse` helper.
-- Created `src/lib/services/history.ts` for transactional `ChangeHistory` logging (`CREATE`, `UPDATE`, `CATEGORY_CHANGE`, `ARCHIVE`, `RESTORE`, `DELETE`) and querying.
-- Created `src/lib/services/records.ts` with:
-  - Transactional CRUD (`createRecord`, `listRecords`, `getRecordById`, `updateRecord`, `deleteRecordPermanently`)
-  - Lossless `moveRecordCategory` (preserves all stored fields across category transitions)
-  - Case-insensitive active duplicate detection (`findActiveDuplicates`) with explicit `confirmDuplicate` override
-  - Archive & restore (`archiveRecord`, `restoreRecord`) recording `archivedAt` and `originalCategory`
-  - Distinct Pay Level suggestions (`getPayLevelSuggestions`)
-- Fixed SQLite path resolution in `src/lib/db.ts` (`resolveDatabaseUrl`) so Next.js server runtime and Prisma CLI both resolve `data/govtrack.db` identically.
-- Created 7 Next.js App Router API routes:
-  - `GET/POST /api/records`
-  - `GET/PATCH/DELETE /api/records/[id]`
-  - `POST /api/records/[id]/move`
-  - `POST /api/records/[id]/archive`
-  - `POST /api/records/[id]/restore`
-  - `GET /api/history`
-  - `GET /api/suggestions/pay-levels`
-- Verified all operations end-to-end against SQLite via a live `next start` test run.
+- Implemented `src/lib/services/records.ts`, `src/lib/services/history.ts`, `src/lib/errors.ts`, and 7 App Router API routes under `src/app/api/`.
 
 ### Milestone 1 — Database Foundation
 - Configured Prisma 6 + SQLite (`data/govtrack.db`), applied initial migration `20261224043713_init`, and added `src/lib/db.ts` and `src/lib/validation/record.ts`.
@@ -35,35 +28,32 @@
 
 ---
 
-## Files Created or Modified (Milestone 2)
-- `src/lib/db.ts` (updated: added `resolveDatabaseUrl()` for consistent Next.js + Prisma CLI SQLite path resolution)
-- `src/lib/errors.ts` (created: typed error classes and JSON error responder)
-- `src/lib/services/history.ts` (created: audit log service)
-- `src/lib/services/records.ts` (created: core record CRUD, move, duplicate check, archive/restore, suggestions)
-- `src/app/api/records/route.ts` (created)
-- `src/app/api/records/[id]/route.ts` (created)
-- `src/app/api/records/[id]/move/route.ts` (created)
-- `src/app/api/records/[id]/archive/route.ts` (created)
-- `src/app/api/records/[id]/restore/route.ts` (created)
-- `src/app/api/history/route.ts` (created)
-- `src/app/api/suggestions/pay-levels/route.ts` (created)
-- `docs/PROGRESS.md` (updated for Milestone 2)
+## Files Created or Modified (Milestone 3)
+- `src/lib/types.ts` (created)
+- `src/components/ConfirmDialog.tsx` (created)
+- `src/components/RecordRowMenu.tsx` (created)
+- `src/components/RecordFormModal.tsx` (created)
+- `src/components/RecordDetailModal.tsx` (created)
+- `src/components/CategoryView.tsx` (created)
+- `src/components/HistoryView.tsx` (created)
+- `src/app/page.tsx` (updated: replaced demo data with live SQLite-backed views and modals)
+- `src/app/layout.tsx` (updated: GovTrack title and description)
+- `docs/PROGRESS.md` (updated for Milestone 3)
 
 ---
 
 ## Commands Run & Results
 | Command | Result | Notes |
 | --- | --- | --- |
-| `npm run build` | Passed | Built all 7 API routes cleanly after `src/lib/db.ts` fix |
-| Live API integration test (`next start -p 3099`) | Passed (`ALL_MILESTONE_2_API_CHECKS_PASSED { opsCount: 5 }`) | Verified create (201), duplicate warning (409), confirmed duplicate (201), lossless move, archive/restore, pay-level suggestions, permanent delete, and 5 `ChangeHistory` operations |
 | `npx tsc --noEmit` | Passed | 0 errors |
-| `npm run lint` | Passed | 0 errors, 1 pre-existing warning (`Plus` unused in `src/app/page.tsx:13`) |
+| `npm run lint` | Passed | 0 errors, 0 warnings |
+| `npm run build` | Passed | Production build succeeded |
 | `git status` | Verified | No `.env`, `data/`, or `src/generated/prisma/` files tracked |
 
 ---
 
 ## Next Milestone & Exact Next Steps
-**Milestone 3 — Connect the Existing UI**
-1. Replace hardcoded demo state in `src/app/page.tsx` with live API data from `/api/records`, `/api/history`, and `/api/suggestions/pay-levels`.
-2. Build modular UI components under `src/components/` for category tables/lists, search/sort/filter, grouped Add/Edit forms, duplicate warning confirmation, row-click detail drawer/modal, three-dot action menus, Archive view, and Change History view.
-3. Preserve the pastel pink/cream visual identity, left icon sidebar, and global square corners (`border-radius: 0 !important`).
+**Milestone 4 — Dashboard and Usability**
+1. Add closing-soon deadlines & recently updated records panels to the Dashboard.
+2. Improve mobile/small-screen navigation (responsive category drawer/menu since the left icon sidebar is hidden on `< sm` screens).
+3. Refine keyboard accessibility (Escape key to close modals/menus) and focus management.
