@@ -1,21 +1,21 @@
 # GovTrack — Development Progress Log
 
 ## Current Milestone
-**Milestone 6 — Backup and Restoration** (Completed — awaiting user approval for Milestone 7)
+**Milestone 7 — Initial Data and Migration** (Completed — awaiting user approval for Milestone 8)
 
 ---
 
 ## Completed Tasks
 
+### Milestone 7 — Initial Data and Migration
+- Created `src/lib/seed/initial-records.ts` encoding all 58 known initial recruitment records across the 6 categories without fabricating missing fields (preserving `"12-Jan-26"` verbatim for OICL AO IT Officer with `closingDateExact: null`, and `"HRM/MT/M/2026-27/05"` for EXIM MT).
+- Implemented idempotent `importInitialRecords()` checking existing active and archived records by case-insensitive `institute` + `post` so re-running never creates duplicates or overwrites user edits.
+- Created `/api/seed` (`GET` status, `POST` idempotent import + Excel sync).
+- Added **Initial Recruitment Data -> Import Initial Data** button in Settings (`src/app/page.tsx`).
+- Verified idempotency (`58` inserted on first run, `0` inserted / `58` skipped on second run) and data fidelity.
+
 ### Milestone 6 — Backup and Restoration
-- Created `src/lib/backup/manager.ts` implementing:
-  - Weekly **Friday** period calculation (`getLatestFridayPeriod`) and startup missed-backup check (`checkAndRunScheduledBackup`) so missed Friday backups run on next startup without creating duplicate backups for the same weekly period.
-  - Transaction-safe SQLite snapshots via `VACUUM INTO` + `PRAGMA integrity_check` + SQLite header verification (`SQLite format 3\0`) + SHA-256 checksums stored in companion `.meta.json` files inside `backups/` (outside `public/`).
-  - Automatic pruning retaining the latest **30** weekly backups.
-  - Safe restoration (`restoreBackup`) with SHA-256 verification and automatic pre-restore safety snapshot creation before replacing the target DB.
-- Created `/api/backup` (`GET` status/list, `POST` `check` / `create` / `restore`).
-- Connected automatic startup missed-backup check and the **Backup & Recovery** panel (manual backup, backup list, and confirmed restore) in `src/app/page.tsx`.
-- Verified weekly check deduplication, manual backup creation, and restoration onto a disposable test database.
+- Implemented weekly Friday backups (`VACUUM INTO`, `PRAGMA integrity_check`, SHA-256 metadata, 30-backup retention), startup missed-backup check, and safe restore with pre-restore snapshot.
 
 ### Milestone 5 — Excel Workbook
 - Implemented 8-sheet `Recruitment_Tracker.xlsx` generation, atomic sync, `.previous.bak` retention, post-mutation auto-sync, and pending-sync retry UI.
@@ -37,11 +37,11 @@
 
 ---
 
-## Files Created or Modified (Milestone 6)
-- `src/lib/backup/manager.ts` (created: weekly Friday backup scheduler, integrity checks, 30-backup retention, safe restore)
-- `src/app/api/backup/route.ts` (created: backup status, check, create, and restore API)
-- `src/app/page.tsx` (updated: startup backup check, Settings Backup & Recovery UI, restore confirmation)
-- `docs/PROGRESS.md` (updated for Milestone 6)
+## Files Created or Modified (Milestone 7)
+- `src/lib/seed/initial-records.ts` (created: 58-record initial catalog and idempotent importer)
+- `src/app/api/seed/route.ts` (created: seed status & idempotent import endpoint)
+- `src/app/page.tsx` (updated: Import Initial Data button in Settings)
+- `docs/PROGRESS.md` (updated for Milestone 7)
 
 ---
 
@@ -50,14 +50,15 @@
 | --- | --- | --- |
 | `npx tsc --noEmit` | Passed | 0 errors |
 | `npm run lint` | Passed | 0 errors, 0 warnings |
-| `npm run build` | Passed | Production build succeeded with `/api/backup` |
-| Live backup & disposable restore test (`test-backup-m6.mjs`) | Passed (`ALL_MILESTONE_6_BACKUP_CHECKS_PASSED`) | Verified Friday period check, duplicate-check skip, manual backup integrity (`ok`), and disposable DB restore checksum |
-| `git status` | Verified | `backups/` and `data/` remain excluded by `.gitignore` |
+| `npm run build` | Passed | Production build succeeded with `/api/seed` |
+| Live seed idempotency test (`test-seed-m7.mjs`) | Passed (`ALL_MILESTONE_7_SEED_CHECKS_PASSED { firstInserted: 58, secondInserted: 0, totalCatalog: 58 }`) | Verified 58-record import, 0 duplicates on re-run, `"12-Jan-26"` OICL date fidelity, and EXIM notification number |
+| `git status` | Verified | `data/` and `backups/` remain excluded by `.gitignore` |
 
 ---
 
 ## Next Milestone & Exact Next Steps
-**Milestone 7 — Initial Data and Migration**
-1. Create `src/lib/seed/initial-records.ts` encoding the user's known initial recruitment records faithfully without fabricating missing fields (preserving `"12-Jan-26"` verbatim for OICL AO IT Officer).
-2. Make import idempotent (`isSeedData: true` + duplicate-safe matching + `AppState.seedCompletedAt`) so existing user data is never overwritten or duplicated.
-3. Add `/api/seed` endpoint (and optional Settings trigger) and verify idempotency and incomplete-record handling.
+**Milestone 8 — Hardening and Release Readiness**
+1. Run final `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npx prisma validate`, and `npm audit` review.
+2. Clean up or document Turbopack dynamic-fs warnings if appropriate.
+3. Update `README.md` with complete setup, backup/restoration, Excel sync, and known limitations.
+4. Update `docs/PROGRESS.md` and deliver the final implementation report.

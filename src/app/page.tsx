@@ -155,6 +155,7 @@ export default function Home() {
   const [creatingBackup, setCreatingBackup] = useState(false);
   const [restoreTarget, setRestoreTarget] = useState<string | null>(null);
   const [restoringBackup, setRestoringBackup] = useState(false);
+  const [importingSeed, setImportingSeed] = useState(false);
 
   const fetchAllData = useCallback(async () => {
     try {
@@ -459,6 +460,33 @@ export default function Home() {
       });
     } finally {
       setRestoringBackup(false);
+    }
+  }
+
+  async function handleImportSeedData() {
+    setImportingSeed(true);
+    try {
+      const res = await fetch("/api/seed", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        setBanner({
+          tone: "error",
+          text: data.error ?? "Failed to import initial records.",
+        });
+        return;
+      }
+      setBanner({
+        tone: "success",
+        text: `Initial data import complete: ${data.inserted} added, ${data.skipped} skipped (already present).`,
+      });
+      await loadAllData();
+    } catch {
+      setBanner({
+        tone: "error",
+        text: "Network error while importing initial records.",
+      });
+    } finally {
+      setImportingSeed(false);
     }
   }
 
@@ -946,6 +974,28 @@ export default function Home() {
                         ))}
                       </div>
                     )}
+                  </div>
+                </section>
+
+                <section className="border border-[#e9dfd2] bg-white p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-lg font-semibold text-[#292725]">
+                        Initial Recruitment Data
+                      </h2>
+                      <p className="mt-1 text-xs text-[#756c61]">
+                        Idempotently import the 58 initial recruitment records
+                        without overwriting or duplicating existing entries.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={importingSeed}
+                      onClick={() => void handleImportSeedData()}
+                      className="bg-[#242321] px-4 py-2.5 text-xs font-medium text-white hover:bg-black disabled:opacity-60"
+                    >
+                      {importingSeed ? "Importing..." : "Import Initial Data"}
+                    </button>
                   </div>
                 </section>
               </div>
