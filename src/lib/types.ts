@@ -85,18 +85,21 @@ export const CATEGORY_LABELS: Record<RecordCategory, string> = {
   DECLARED_RESULTS: "Declared Results",
 };
 
-export type DeadlineUrgency = "red" | "amber" | "neutral";
+export type DeadlineUrgency = "urgent" | "warning" | "normal";
 
 /**
  * Computes deadline urgency using exact YYYY-MM-DD dates only.
- * Approximate or unknown dates always return "neutral".
+ * - Overdue or <= 3 days: "urgent"
+ * - 4 to 5 days: "warning"
+ * - 6+ days or approximate/unknown: "normal"
  */
 export function getDeadlineUrgency(exactIsoDate: string | null): {
   urgency: DeadlineUrgency;
   label: string;
+  diffDays: number | null;
 } {
   if (!exactIsoDate) {
-    return { urgency: "neutral", label: "No exact date" };
+    return { urgency: "normal", label: "No exact date", diffDays: null };
   }
 
   const now = new Date();
@@ -107,7 +110,7 @@ export function getDeadlineUrgency(exactIsoDate: string | null): {
   );
   const [y, m, d] = exactIsoDate.split("-").map(Number);
   if (!y || !m || !d) {
-    return { urgency: "neutral", label: "Approximate" };
+    return { urgency: "normal", label: "Approximate", diffDays: null };
   }
   const target = new Date(y, m - 1, d);
   const diffDays = Math.round(
@@ -115,15 +118,53 @@ export function getDeadlineUrgency(exactIsoDate: string | null): {
   );
 
   if (diffDays < 0) {
-    return { urgency: "red", label: `Overdue by ${Math.abs(diffDays)}d` };
+    return {
+      urgency: "urgent",
+      label: `Overdue by ${Math.abs(diffDays)}d`,
+      diffDays,
+    };
   }
   if (diffDays === 0) {
-    return { urgency: "red", label: "Closes today" };
+    return { urgency: "urgent", label: "Closes today", diffDays };
   }
-  if (diffDays <= 7) {
-    return { urgency: "amber", label: `Due in ${diffDays}d` };
+  if (diffDays <= 3) {
+    return { urgency: "urgent", label: `Due in ${diffDays}d`, diffDays };
   }
-  return { urgency: "neutral", label: `In ${diffDays}d` };
+  if (diffDays <= 5) {
+    return { urgency: "warning", label: `Due in ${diffDays}d`, diffDays };
+  }
+  return { urgency: "normal", label: `In ${diffDays}d`, diffDays };
+}
+
+/**
+ * Formats abbreviated exam duration strings like "90 min 100qs" or "2.5hrs"
+ * into readable metadata (e.g. "90 mins · 100 Qs", "2.5 hrs").
+ */
+export function formatExamDuration(raw: string | null): string {
+  if (!raw) return "";
+  let text = raw.trim();
+  text = text.replace(/(\d+(?:\.\d+)?)\s*min\b/gi, "$1 mins");
+  text = text.replace(/(\d+(?:\.\d+)?)\s*hrs?\b/gi, "$1 hrs");
+  text = text.replace(/(\d+)\s*qs?\b/gi, "$1 Qs");
+  text = text.replace(/\s+(?=\d+\s*Qs\b)/g, " · ");
+  return text;
+}
+
+/**
+ * Formats an ISO timestamp into a relative label like "2 mins ago".
+ */
+export function formatRelativeSyncTime(isoTimestamp: string | null): string {
+  if (!isoTimestamp) return "Not synced yet";
+  const diffMs = Date.now() - new Date(isoTimestamp).getTime();
+  if (!Number.isFinite(diffMs) || diffMs < 0) return "Last synced just now";
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return "Last synced just now";
+  if (mins === 1) return "Last synced 1 min ago";
+  if (mins < 60) return `Last synced ${mins} mins ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs === 1) return "Last synced 1 hr ago";
+  if (hrs < 24) return `Last synced ${hrs} hrs ago`;
+  return `Last synced ${new Date(isoTimestamp).toLocaleDateString()}`;
 }
 
 const MONTHS_SHORT = [

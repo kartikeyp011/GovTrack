@@ -5,6 +5,7 @@ import { AlertCircle, Check, Clock, Plus, Search, X } from "lucide-react";
 import {
   CATEGORY_LABELS,
   formatDisplayDate,
+  formatExamDuration,
   getDeadlineUrgency,
   isPastExactDate,
   type RecordCategory,
@@ -58,7 +59,7 @@ export function CategoryView({
 
       if (urgencyFilter === "urgent") {
         const { urgency } = getDeadlineUrgency(rec.closingDateExact);
-        if (urgency !== "red" && urgency !== "amber") return false;
+        if (urgency !== "urgent" && urgency !== "warning") return false;
       }
 
       if (!q) return true;
@@ -104,7 +105,7 @@ export function CategoryView({
       : "Records";
 
   return (
-    <section className="border border-[#e9dfd2] bg-white p-4 sm:p-6">
+    <section className="border border-[#B8AEA0] bg-white p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eee8df] pb-4">
         <div className="flex items-center gap-3">
           <h2 className="text-lg font-semibold text-[#292725]">{title}</h2>
@@ -240,11 +241,11 @@ export function CategoryView({
               {filtered.map((rec) => {
                 const deadline = getDeadlineUrgency(rec.closingDateExact);
                 const badgeCls =
-                  deadline.urgency === "red"
-                    ? "bg-[#242321] text-white font-semibold"
-                    : deadline.urgency === "amber"
-                    ? "bg-[#fde68a] text-[#3d2c00] font-semibold"
-                    : "bg-[#f2ece3] text-[#51483f]";
+                  deadline.urgency === "urgent"
+                    ? "bg-[#FEE2E2] text-[#DC2626] font-semibold"
+                    : deadline.urgency === "warning"
+                    ? "bg-[#FEF3C7] text-[#B45309] font-semibold"
+                    : "bg-[#F3F4F6] text-[#374151] font-medium";
 
                 return (
                   <tr
@@ -295,8 +296,8 @@ export function CategoryView({
                             </span>
                           )}
                           {rec.duration && (
-                            <p className="text-xs text-[#827b73]">
-                              {rec.duration}
+                            <p className="text-xs text-[#4B5563]">
+                              {formatExamDuration(rec.duration)}
                             </p>
                           )}
                         </div>
@@ -318,9 +319,9 @@ export function CategoryView({
                             <span
                               className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs ${badgeCls}`}
                             >
-                              {deadline.urgency === "red" ? (
+                              {deadline.urgency === "urgent" ? (
                                 <AlertCircle size={12} />
-                              ) : deadline.urgency === "amber" ? (
+                              ) : deadline.urgency === "warning" ? (
                                 <Clock size={12} />
                               ) : null}
                               {deadline.label}

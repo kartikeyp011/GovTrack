@@ -48,3 +48,73 @@ body {
 * {
   border-radius: 0 !important;
 }
+
+/* Full dark mode support when .govtrack-dark is active */
+.govtrack-dark .bg-white {
+  background-color: #2a2824 !important;
+}
+
+.govtrack-dark .bg-\[\#fcfaf7\],
+.govtrack-dark .bg-\[\#faf7f1\],
+.govtrack-dark .bg-\[\#f7f2ea\] {
+  background-color: #23211e !important;
+}
+
+.govtrack-dark .hover\:bg-\[\#f2ece3\]:hover {
+  background-color: #2f2c27 !important;
+}
+
+.govtrack-dark .bg-\[\#f1ece3\],
+.govtrack-dark .bg-\[\#f2ece3\] {
+  background-color: #322f2a !important;
+}
+
+.govtrack-dark .text-\[\#111827\],
+.govtrack-dark .text-\[\#292725\],
+.govtrack-dark .text-\[\#1c1b19\],
+.govtrack-dark .text-\[\#39352f\] {
+  color: #f5f1eb !important;
+}
+
+.govtrack-dark .text-\[\#4B5563\],
+.govtrack-dark .text-\[\#374151\],
+.govtrack-dark .text-\[\#51483f\],
+.govtrack-dark .text-\[\#665f56\],
+.govtrack-dark .text-\[\#756c61\],
+.govtrack-dark .text-\[\#827b73\] {
+  color: #c7c0b5 !important;
+}
+
+.govtrack-dark .border-\[\#B8AEA0\],
+.govtrack-dark .border-\[\#C8BEB0\],
+.govtrack-dark .border-\[\#e5ddd2\],
+.govtrack-dark .border-\[\#e9dfd2\],
+.govtrack-dark .border-\[\#eee8df\],
+.govtrack-dark .border-\[\#d7cbbd\],
+.govtrack-dark .border-\[\#D1D5DB\] {
+  border-color: #4a453e !important;
+}
+
+.govtrack-dark .divide-\[\#eee8df\] > :not(:last-child) {
+  border-color: #4a453e !important;
+}
+
+/* Preserve dark text inside pastel KPI fills & semantic urgency badges */
+.govtrack-dark .govtrack-pastel-surface .text-\[\#111827\] {
+  color: #111827 !important;
+}
+.govtrack-dark .govtrack-pastel-surface .text-\[\#374151\] {
+  color: #374151 !important;
+}
+.govtrack-dark .govtrack-badge-urgent {
+  background-color: #FEE2E2 !important;
+  color: #DC2626 !important;
+}
+.govtrack-dark .govtrack-badge-warning {
+  background-color: #FEF3C7 !important;
+  color: #B45309 !important;
+}
+.govtrack-dark .govtrack-badge-normal {
+  background-color: #3f3b35 !important;
+  color: #e5e0d8 !important;
+}

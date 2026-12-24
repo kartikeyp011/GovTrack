@@ -11,7 +11,6 @@ import {
   Search,
   Plus,
   Download,
-  ArrowUpRight,
   BriefcaseBusiness,
   GraduationCap,
   Settings,
@@ -33,6 +32,8 @@ import {
 import {
   CATEGORY_LABELS,
   formatDisplayDate,
+  formatExamDuration,
+  formatRelativeSyncTime,
   getDeadlineUrgency,
   isPastExactDate,
   isWithinDayWindow,
@@ -91,16 +92,16 @@ function SectionTitle({
   return (
     <div className="mb-5 flex items-center justify-between gap-3">
       <div>
-        <h2 className="text-[17px] font-semibold tracking-tight text-[#292725]">
+        <h2 className="text-[17px] font-semibold tracking-tight text-[#111827]">
           {title}
         </h2>
-        <p className="mt-1 text-xs text-[#827b73]">{subtitle}</p>
+        <p className="mt-0.5 text-xs text-[#4B5563]">{subtitle}</p>
       </div>
       {actionLabel && onAction && (
         <button
           type="button"
           onClick={onAction}
-          className="shrink-0 text-xs font-medium text-[#777067] transition hover:text-black"
+          className="shrink-0 text-xs font-medium text-[#374151] transition hover:text-black"
         >
           {actionLabel}
         </button>
@@ -529,18 +530,23 @@ export default function Home() {
       WAITING_FOR_RESULTS: 0,
       DECLARED_RESULTS: 0,
     };
+    let overdue = 0;
     let closingSoon = 0;
 
     for (const r of activeRecords) {
       byCategory[r.category] += 1;
       if (r.category === "TO_APPLY" && r.closingDateExact) {
-        const { urgency } = getDeadlineUrgency(r.closingDateExact);
-        if (urgency === "red" || urgency === "amber") closingSoon += 1;
+        const { diffDays } = getDeadlineUrgency(r.closingDateExact);
+        if (diffDays !== null) {
+          if (diffDays < 0) overdue += 1;
+          else if (diffDays <= 7) closingSoon += 1;
+        }
       }
     }
     return {
       totalActive: activeRecords.length,
       byCategory,
+      overdue,
       closingSoon,
     };
   }, [activeRecords]);
@@ -549,8 +555,8 @@ export default function Home() {
     return activeRecords
       .filter((r) => {
         if (r.category !== "TO_APPLY" || !r.closingDateExact) return false;
-        const { urgency } = getDeadlineUrgency(r.closingDateExact);
-        return urgency === "red" || urgency === "amber";
+        const { diffDays } = getDeadlineUrgency(r.closingDateExact);
+        return diffDays !== null && diffDays <= 7;
       })
       .sort((a, b) =>
         (a.closingDateExact ?? "").localeCompare(b.closingDateExact ?? "")
@@ -608,7 +614,7 @@ export default function Home() {
       className={`relative ${
         isDashboard ? "min-h-screen lg:h-screen lg:overflow-hidden" : "min-h-screen"
       } overflow-x-hidden ${
-        dark ? "bg-[#242321]" : "bg-[#f1c5c2]"
+        dark ? "govtrack-dark bg-[#181715]" : "bg-[#f1c5c2]"
       } p-0 transition-colors`}
     >
       <div
@@ -625,7 +631,7 @@ export default function Home() {
           isDashboard ? "min-h-screen lg:h-full" : "min-h-screen"
         } w-full max-w-none overflow-hidden border-0 ${
           dark
-            ? "border-[#48443f] bg-[#302e2b] text-[#f3eee8]"
+            ? "border-[#48443f] bg-[#22201d] text-[#f3eee8]"
             : "border-white/70 bg-[#fcfaf7] text-[#292725]"
         }`}
       >
@@ -712,21 +718,17 @@ export default function Home() {
                   <h1 className="text-[23px] font-medium tracking-[-0.045em] sm:text-[30px]">
                     Welcome back, <span className="font-bold">Kartikey!</span>
                   </h1>
-                  {active === "DASHBOARD" ? (
-                    <p className="mt-1 text-xs text-[#827b73] sm:text-sm">
-                      Your recruitment journey, all in one place.
-                    </p>
-                  ) : (
-                    <p className="mt-1 flex items-center gap-1.5 text-xs text-[#827b73] sm:text-sm">
+                  {active !== "DASHBOARD" && (
+                    <p className="mt-1 flex items-center gap-1.5 text-xs text-[#4B5563] sm:text-sm">
                       <button
                         type="button"
                         onClick={() => setActive("DASHBOARD")}
-                        className="hover:text-[#292725] hover:underline"
+                        className="hover:text-[#111827] hover:underline"
                       >
                         Dashboard
                       </button>
                       <span>/</span>
-                      <span className="font-medium text-[#292725]">
+                      <span className="font-medium text-[#111827]">
                         {navigation.find((n) => n.key === active)?.label ??
                           "Settings"}
                       </span>
@@ -736,9 +738,9 @@ export default function Home() {
               </div>
 
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <div className="relative min-w-0 flex-1 sm:min-w-[240px] xl:w-[320px] xl:flex-none">
-                  <label className="flex h-11 w-full items-center gap-2 border border-black/[0.04] bg-[#f2ece3] px-3.5">
-                    <Search size={18} className="shrink-0 text-[#665f56]" />
+                <div className="relative min-w-0 flex-1 sm:min-w-[220px] xl:w-[300px] xl:flex-none">
+                  <label className="flex h-10 w-full items-center gap-2 border border-[#D1D5DB] bg-[#f2ece3] px-3">
+                    <Search size={17} className="shrink-0 text-[#4B5563]" />
                     <input
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
@@ -746,7 +748,7 @@ export default function Home() {
                         if (e.key === "Escape") setQuery("");
                       }}
                       placeholder="Search all records..."
-                      className="min-w-0 flex-1 bg-transparent text-sm text-[#292725] outline-none placeholder:text-[#81796f]"
+                      className="min-w-0 flex-1 bg-transparent text-sm text-[#111827] outline-none placeholder:text-[#4B5563]"
                     />
                     {query && (
                       <button
@@ -754,15 +756,15 @@ export default function Home() {
                         onClick={() => setQuery("")}
                         aria-label="Clear search"
                       >
-                        <X size={15} className="text-[#81796f]" />
+                        <X size={15} className="text-[#4B5563]" />
                       </button>
                     )}
                   </label>
 
                   {query.trim().length > 0 && (
-                    <div className="absolute left-0 right-0 top-12 z-40 max-h-80 overflow-y-auto border border-[#d7cbbd] bg-[#fcfaf7] shadow-xl">
+                    <div className="absolute left-0 right-0 top-11 z-40 max-h-80 overflow-y-auto border border-[#D1D5DB] bg-[#fcfaf7] shadow-xl">
                       {globalSearchResults.length === 0 ? (
-                        <p className="p-3 text-xs text-[#756c61]">
+                        <p className="p-3 text-xs text-[#4B5563]">
                           No matching records across any category.
                         </p>
                       ) : (
@@ -778,16 +780,16 @@ export default function Home() {
                                 className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left transition hover:bg-[#f2ece3]"
                               >
                                 <div className="min-w-0">
-                                  <p className="truncate text-sm font-semibold text-[#292725]">
+                                  <p className="truncate text-sm font-semibold text-[#111827]">
                                     {rec.institute} — {rec.post}
                                   </p>
                                   {rec.notificationNumber && (
-                                    <p className="truncate text-xs text-[#756c61]">
+                                    <p className="truncate text-xs text-[#4B5563]">
                                       {rec.notificationNumber}
                                     </p>
                                   )}
                                 </div>
-                                <span className="shrink-0 bg-[#f2ece3] px-2 py-0.5 text-xs font-medium text-[#51483f]">
+                                <span className="shrink-0 bg-[#F3F4F6] px-2 py-0.5 text-xs font-medium text-[#374151]">
                                   {rec.isArchived
                                     ? "Archived"
                                     : CATEGORY_LABELS[rec.category]}
@@ -803,35 +805,37 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => openAddModal(defaultAddCategory)}
-                  className="flex h-11 shrink-0 items-center gap-2 bg-[#242321] px-4 text-xs font-medium text-white transition hover:bg-black"
+                  className="flex h-10 shrink-0 items-center gap-2 bg-[#111827] px-4 text-xs font-medium text-white transition hover:bg-black"
                 >
-                  <Plus size={16} /> Add Record
+                  <Plus size={15} /> Add Record
                 </button>
-                <button
-                  type="button"
-                  onClick={() => void handleRetryExcelSync()}
-                  disabled={syncingExcel}
-                  title={
-                    excelStatus.lastSyncedAt
-                      ? `Last synced: ${new Date(
-                          excelStatus.lastSyncedAt
-                        ).toLocaleString()}`
-                      : "Sync Recruitment_Tracker.xlsx"
-                  }
-                  className="flex h-11 shrink-0 items-center gap-2 border border-[#d7cbbd] bg-[#f2ece3] px-3.5 text-xs font-medium text-[#39352f] transition hover:bg-[#eae1d6] disabled:opacity-60"
-                >
-                  <RefreshCw
-                    size={14}
-                    className={syncingExcel ? "animate-spin" : ""}
-                  />
-                  {syncingExcel ? "Syncing..." : "Sync"}
-                </button>
+                <div className="group relative">
+                  <button
+                    type="button"
+                    onClick={() => void handleRetryExcelSync()}
+                    disabled={syncingExcel}
+                    title={formatRelativeSyncTime(excelStatus.lastSyncedAt)}
+                    aria-label={`Sync Recruitment_Tracker.xlsx (${formatRelativeSyncTime(
+                      excelStatus.lastSyncedAt
+                    )})`}
+                    className="flex h-10 shrink-0 items-center gap-1.5 border border-[#D1D5DB] bg-[#f2ece3] px-3 text-xs font-medium text-[#374151] transition hover:bg-[#eae1d6] disabled:opacity-60"
+                  >
+                    <RefreshCw
+                      size={14}
+                      className={syncingExcel ? "animate-spin" : ""}
+                    />
+                    {syncingExcel ? "Syncing..." : "Sync"}
+                  </button>
+                  <span className="pointer-events-none absolute right-0 top-11 z-30 hidden whitespace-nowrap bg-[#111827] px-2.5 py-1.5 text-xs text-white shadow-lg group-hover:block group-focus-within:block">
+                    {formatRelativeSyncTime(excelStatus.lastSyncedAt)}
+                  </span>
+                </div>
                 <a
                   href="/api/excel/download"
                   download="Recruitment_Tracker.xlsx"
-                  className="flex h-11 shrink-0 items-center gap-2 bg-[#b9efdc] px-3.5 text-xs font-medium text-[#173b2e] transition hover:bg-[#a3e5ce]"
+                  className="flex h-10 shrink-0 items-center gap-1.5 border border-[#D1D5DB] bg-white px-3.5 text-xs font-medium text-[#111827] transition hover:bg-[#F3F4F6]"
                 >
-                  Export <Download size={15} />
+                  Export <Download size={14} />
                 </a>
               </div>
             </div>
@@ -917,7 +921,7 @@ export default function Home() {
           >
             {active === "SETTINGS" ? (
               <div className="space-y-5">
-                <section className="bg-[#f2ece3] p-6">
+                <section className="border border-[#B8AEA0] bg-[#f2ece3] p-6">
                   <h2 className="text-xl font-semibold">Appearance</h2>
                   <p className="mt-2 text-sm text-[#827b73]">
                     Switch between the light and dark visual previews.
@@ -931,7 +935,7 @@ export default function Home() {
                   </button>
                 </section>
 
-                <section className="border border-[#e9dfd2] bg-white p-6">
+                <section className="border border-[#B8AEA0] bg-white p-6">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eee8df] pb-4">
                     <div>
                       <h2 className="text-lg font-semibold text-[#292725]">
@@ -1021,7 +1025,7 @@ export default function Home() {
                   </div>
                 </section>
 
-                <section className="border border-[#e9dfd2] bg-white p-6">
+                <section className="border border-[#B8AEA0] bg-white p-6">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="text-lg font-semibold text-[#292725]">
@@ -1077,17 +1081,26 @@ export default function Home() {
             ) : (
               <div className="flex min-h-0 flex-1 flex-col gap-6">
                 {/* Row 1: 3 Summary Metric Cards */}
-                <div className="grid shrink-0 grid-cols-1 gap-3 md:grid-cols-3">
+                <div className="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {[
                     {
                       title: "Applications to Apply",
                       target: "TO_APPLY" as NavKey,
                       value: loading ? "…" : String(counts.byCategory.TO_APPLY),
-                      note:
-                        counts.closingSoon > 0
-                          ? `${counts.closingSoon} closing soon or overdue`
-                          : "Active opportunities",
+                      subtitleNode:
+                        counts.overdue > 0 ? (
+                          <>
+                            <span className="font-medium text-[#DC2626]">
+                              {counts.overdue} overdue
+                            </span>
+                            {" · "}
+                            <span>{counts.closingSoon} closing soon</span>
+                          </>
+                        ) : (
+                          <span>{counts.closingSoon} closing soon</span>
+                        ),
                       color: "pink",
+                      iconBoxCls: "bg-[#e9a8a6] text-[#3b1514]",
                       icon: BriefcaseBusiness,
                     },
                     {
@@ -1096,8 +1109,9 @@ export default function Home() {
                       value: loading
                         ? "…"
                         : String(counts.byCategory.UPCOMING_EXAM),
-                      note: "Exams on your tracker",
+                      subtitleNode: <span>Exams on your tracker</span>,
                       color: "yellow",
+                      iconBoxCls: "bg-[#edd096] text-[#3d2c00]",
                       icon: CalendarDays,
                     },
                     {
@@ -1106,50 +1120,70 @@ export default function Home() {
                       value: loading
                         ? "…"
                         : String(counts.byCategory.WAITING_FOR_RESULTS),
-                      note: `${counts.totalActive} total active records`,
+                      subtitleNode: (
+                        <span>{counts.totalActive} total active records</span>
+                      ),
                       color: "purple",
+                      iconBoxCls: "bg-[#bfb3f5] text-[#22194d]",
                       icon: FileClock,
                     },
-                  ].map(({ title, target, value, note, color, icon: Icon }) => (
-                    <div key={title} className="bg-[#f1ece3] p-2">
-                      <div className="flex items-center justify-between px-2.5 pb-1.5 pt-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className={`h-3 w-[4px] ${tones[color]}`} />
-                          <h2 className="text-xs font-medium text-[#39352f]">
-                            {title}
-                          </h2>
+                  ].map(
+                    ({
+                      title,
+                      target,
+                      value,
+                      subtitleNode,
+                      color,
+                      iconBoxCls,
+                      icon: Icon,
+                    }) => (
+                      <div
+                        key={title}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setActive(target)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setActive(target);
+                          }
+                        }}
+                        aria-label={`Open ${title}`}
+                        className="group cursor-pointer bg-[#f1ece3] p-2 transition hover:opacity-95 focus:outline-2 focus:outline-[#111827]"
+                      >
+                        <div className="flex items-center px-2 pb-1 pt-0.5">
+                          <div className="flex items-center gap-2">
+                            <span className={`h-3 w-[4px] ${tones[color]}`} />
+                            <h2 className="text-xs font-medium text-[#374151]">
+                              {title}
+                            </h2>
+                          </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setActive(target)}
-                          title={`Open ${title}`}
-                          className="text-[#81796f] hover:text-black"
-                        >
-                          <ArrowUpRight size={17} />
-                        </button>
-                      </div>
 
-                      <div className={`p-3.5 ${tones[color]}`}>
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-[28px] font-semibold leading-none tracking-[-0.06em] text-[#242321]">
-                            {value}
+                        <div className={`govtrack-pastel-surface p-3 ${tones[color]}`}>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-[28px] font-semibold leading-none tracking-[-0.06em] text-[#111827]">
+                              {value}
+                            </p>
+                            <span
+                              className={`flex h-8 w-8 items-center justify-center ${iconBoxCls}`}
+                            >
+                              <Icon size={16} />
+                            </span>
+                          </div>
+                          <p className="mt-1.5 text-xs text-[#374151]">
+                            {subtitleNode}
                           </p>
-                          <span className="flex h-8 w-8 items-center justify-center bg-white/65 text-[#292725]">
-                            <Icon size={16} />
-                          </span>
-                        </div>
-                        <div className="mt-2.5">
-                          <p className="text-xs text-[#51483f]">{note}</p>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    )
+                  )}
                 </div>
 
                 {/* Row 2: 2 Equal Side-by-Side Panels filling remaining viewport height */}
                 <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
-                  {/* Left: Applications (To Apply) — Clean Hairline SaaS Cards + Status Rails */}
-                  <section className="flex min-h-0 flex-col border border-[#e5ddd2] bg-white p-4 sm:p-5">
+                  {/* Left: Applications (To Apply) — Semantic Urgency Cards */}
+                  <section className="flex min-h-0 flex-col border border-[#B8AEA0] bg-white p-4 sm:p-5">
                     <SectionTitle
                       title="Applications (To Apply)"
                       subtitle="Closing within 7 days or overdue."
@@ -1158,18 +1192,18 @@ export default function Home() {
                     />
                     <div className="min-h-0 flex-1 space-y-2.5 overflow-hidden">
                       {loading ? (
-                        <div className="bg-[#faf7f1] p-6 text-center text-xs text-[#827b73]">
+                        <div className="bg-[#faf7f1] p-6 text-center text-xs text-[#4B5563]">
                           Loading applications...
                         </div>
                       ) : toApplyList.length === 0 ? (
-                        <div className="border border-dashed border-[#d7cbbd] bg-[#faf7f1] p-6 text-center">
-                          <p className="text-xs font-medium text-[#39352f]">
+                        <div className="border border-dashed border-[#D1D5DB] bg-[#faf7f1] p-6 text-center">
+                          <p className="text-xs font-medium text-[#374151]">
                             No applications closing in the next 7 days.
                           </p>
                           <button
                             type="button"
                             onClick={() => setActive("TO_APPLY")}
-                            className="mt-3 inline-flex items-center gap-1.5 bg-[#242321] px-3.5 py-2 text-xs font-medium text-white"
+                            className="mt-3 inline-flex items-center gap-1.5 bg-[#111827] px-3.5 py-2 text-xs font-medium text-white"
                           >
                             View all To Apply
                           </button>
@@ -1180,17 +1214,25 @@ export default function Home() {
                             item.closingDateExact
                           );
                           const badgeCls =
-                            deadline.urgency === "red"
-                              ? "bg-[#242321] text-white"
-                              : deadline.urgency === "amber"
-                              ? "bg-[#fde68a] text-[#3d2c00]"
-                              : "bg-[#f2ece3] text-[#51483f]";
+                            deadline.urgency === "urgent"
+                              ? "govtrack-badge-urgent bg-[#FEE2E2] text-[#DC2626]"
+                              : deadline.urgency === "warning"
+                              ? "govtrack-badge-warning bg-[#FEF3C7] text-[#B45309]"
+                              : "govtrack-badge-normal bg-[#F3F4F6] text-[#374151]";
                           const railCls =
-                            deadline.urgency === "red"
-                              ? "border-l-4 border-l-[#242321]"
-                              : deadline.urgency === "amber"
-                              ? "border-l-4 border-l-[#b45309]"
-                              : "";
+                            deadline.urgency === "urgent"
+                              ? "border-l-4 border-l-[#DC2626]"
+                              : deadline.urgency === "warning"
+                              ? "border-l-4 border-l-[#D97706]"
+                              : "border-l-4 border-l-[#D1D5DB]";
+                          const feeText =
+                            item.fees === "0"
+                              ? "Free (₹0)"
+                              : item.fees || "Fee: —";
+                          const vacText = item.vacancies
+                            ? `${item.vacancies} vacancies`
+                            : "Vacancies: —";
+
                           return (
                             <div
                               key={item.id}
@@ -1203,37 +1245,39 @@ export default function Home() {
                                   setDetailRecord(item);
                                 }
                               }}
-                              className={`group flex cursor-pointer items-center justify-between gap-3 border border-[#e5ddd2] bg-[#fcfaf7] p-3 transition hover:border-[#242321]/40 focus:outline-2 focus:outline-[#242321] ${railCls}`}
+                              className={`group flex cursor-pointer flex-col gap-2.5 border border-[#C8BEB0] bg-[#fcfaf7] p-3 transition hover:border-[#111827]/60 hover:bg-[#f2ece3] focus:outline-2 focus:outline-[#111827] md:flex-row md:items-center md:justify-between ${railCls}`}
                             >
+                              {/* Top row on mobile / Left on desktop */}
                               <div className="flex min-w-0 flex-1 items-center gap-3">
-                                <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-[#f4c7c6] text-[#292725]">
+                                <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-[#f4c7c6] text-[#3b1514]">
                                   <Building2 size={16} />
                                 </span>
                                 <div className="min-w-0">
-                                  <p className="truncate text-sm font-semibold text-[#1c1b19]">
+                                  <p className="truncate text-sm font-semibold text-[#111827]">
                                     {item.institute}
                                   </p>
-                                  <p className="mt-0.5 truncate text-xs text-[#51483f]">
+                                  <p className="mt-0.5 truncate text-xs text-[#4B5563]">
                                     {item.post}
                                   </p>
                                 </div>
                               </div>
 
-                              <div className="flex shrink-0 items-center gap-4">
-                                <div className="flex flex-col items-start gap-1">
+                              {/* Middle + Bottom rows on mobile / Right columns on desktop */}
+                              <div className="flex flex-col gap-2 md:shrink-0 md:flex-row md:items-center md:gap-4">
+                                <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-start md:gap-1">
                                   {item.closingDateExact && (
                                     <span
                                       className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold ${badgeCls}`}
                                     >
-                                      {deadline.urgency === "red" ? (
+                                      {deadline.urgency === "urgent" ? (
                                         <AlertCircle size={12} />
-                                      ) : deadline.urgency === "amber" ? (
+                                      ) : (
                                         <Clock size={12} />
-                                      ) : null}
+                                      )}
                                       {deadline.label}
                                     </span>
                                   )}
-                                  <span className="text-xs font-medium text-[#51483f]">
+                                  <span className="text-xs font-medium text-[#374151]">
                                     {formatDisplayDate(
                                       item.closingDateExact,
                                       item.closingDateText
@@ -1241,22 +1285,24 @@ export default function Home() {
                                   </span>
                                 </div>
 
-                                <div className="hidden min-w-[92px] text-right sm:block">
-                                  <p className="truncate text-xs font-medium text-[#292725]">
-                                    {item.fees === "0"
-                                      ? "Free (₹0)"
-                                      : item.fees || "Fee: —"}
-                                  </p>
-                                  <p className="mt-0.5 truncate text-xs text-[#827b73]">
-                                    {item.vacancies
-                                      ? `${item.vacancies} vacancies`
-                                      : "Vacancies: —"}
-                                  </p>
+                                <div className="flex items-center justify-between gap-3 md:min-w-[100px] md:flex-col md:items-end md:gap-0.5 md:text-right">
+                                  <span
+                                    tabIndex={0}
+                                    title={`Application fee: ${feeText}`}
+                                    aria-label={`Application fee: ${feeText}`}
+                                    className="truncate text-xs font-medium text-[#111827]"
+                                  >
+                                    {feeText}
+                                  </span>
+                                  <span
+                                    tabIndex={0}
+                                    title={`Total vacancies: ${vacText}`}
+                                    aria-label={`Total vacancies: ${vacText}`}
+                                    className="truncate text-xs text-[#4B5563]"
+                                  >
+                                    {vacText}
+                                  </span>
                                 </div>
-
-                                <span className="hidden text-xs font-medium text-[#51483f] opacity-0 transition group-hover:opacity-100 xl:inline">
-                                  Open →
-                                </span>
                               </div>
                             </div>
                           );
@@ -1265,8 +1311,8 @@ export default function Home() {
                     </div>
                   </section>
 
-                  {/* Right: Upcoming Exams — Matching Hairline SaaS Cards + Blue Status Rails */}
-                  <section className="flex min-h-0 flex-col border border-[#e5ddd2] bg-white p-4 sm:p-5">
+                  {/* Right: Upcoming Exams — Semantic Urgency Cards */}
+                  <section className="flex min-h-0 flex-col border border-[#B8AEA0] bg-white p-4 sm:p-5">
                     <SectionTitle
                       title="Upcoming Exams"
                       subtitle="Exams within 7 days."
@@ -1275,18 +1321,18 @@ export default function Home() {
                     />
                     <div className="min-h-0 flex-1 space-y-2.5 overflow-hidden">
                       {loading ? (
-                        <div className="bg-[#faf7f1] p-6 text-center text-xs text-[#827b73]">
+                        <div className="bg-[#faf7f1] p-6 text-center text-xs text-[#4B5563]">
                           Loading upcoming exams...
                         </div>
                       ) : upcomingExams.length === 0 ? (
-                        <div className="border border-dashed border-[#d7cbbd] bg-[#faf7f1] p-6 text-center">
-                          <p className="text-xs font-medium text-[#39352f]">
+                        <div className="border border-dashed border-[#D1D5DB] bg-[#faf7f1] p-6 text-center">
+                          <p className="text-xs font-medium text-[#374151]">
                             No exams scheduled within 7 days.
                           </p>
                           <button
                             type="button"
                             onClick={() => setActive("UPCOMING_EXAM")}
-                            className="mt-3 inline-flex items-center gap-1.5 bg-[#242321] px-3.5 py-2 text-xs font-medium text-white"
+                            className="mt-3 inline-flex items-center gap-1.5 bg-[#111827] px-3.5 py-2 text-xs font-medium text-white"
                           >
                             View all Upcoming Exams
                           </button>
@@ -1303,15 +1349,30 @@ export default function Home() {
                             ? "Exam today"
                             : countdown.label.replace("Due in ", "In ");
                           const examBadgeCls = passed
-                            ? "border border-[#d7cbbd] bg-[#f2ece3] text-[#51483f]"
-                            : countdown.urgency === "red"
-                            ? "bg-[#242321] text-white"
-                            : "bg-[#dbeafe] text-[#1e3a8a]";
+                            ? "govtrack-badge-normal border border-[#D1D5DB] bg-[#F3F4F6] text-[#374151]"
+                            : countdown.urgency === "urgent"
+                            ? "govtrack-badge-urgent bg-[#FEE2E2] text-[#DC2626]"
+                            : countdown.urgency === "warning"
+                            ? "govtrack-badge-warning bg-[#FEF3C7] text-[#B45309]"
+                            : "govtrack-badge-normal bg-[#F3F4F6] text-[#374151]";
                           const examRailCls = passed
-                            ? "border-l-4 border-l-[#a49a8e]"
-                            : countdown.urgency === "red"
-                            ? "border-l-4 border-l-[#242321]"
-                            : "border-l-4 border-l-[#2563eb]";
+                            ? "border-l-4 border-l-[#D1D5DB]"
+                            : countdown.urgency === "urgent"
+                            ? "border-l-4 border-l-[#DC2626]"
+                            : countdown.urgency === "warning"
+                            ? "border-l-4 border-l-[#D97706]"
+                            : "border-l-4 border-l-[#D1D5DB]";
+                          const formattedDuration = formatExamDuration(
+                            exam.duration
+                          );
+                          const metaSummary = [
+                            exam.post,
+                            formattedDuration,
+                            exam.vacancies ? `${exam.vacancies} vacancies` : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" · ");
+
                           return (
                             <div
                               key={exam.id}
@@ -1324,35 +1385,36 @@ export default function Home() {
                                   setDetailRecord(exam);
                                 }
                               }}
-                              className={`group flex cursor-pointer items-center justify-between gap-3 border border-[#e5ddd2] bg-[#fcfaf7] p-3 transition hover:border-[#242321]/40 focus:outline-2 focus:outline-[#242321] ${examRailCls}`}
+                              className={`group flex cursor-pointer flex-col gap-2.5 border border-[#C8BEB0] bg-[#fcfaf7] p-3 transition hover:border-[#111827]/60 hover:bg-[#f2ece3] focus:outline-2 focus:outline-[#111827] md:flex-row md:items-center md:justify-between ${examRailCls}`}
                             >
                               <div className="flex min-w-0 flex-1 items-center gap-3">
-                                <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-[#d8d1fa] text-[#292725]">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-[#d8d1fa] text-[#22194d]">
                                   <GraduationCap size={17} />
                                 </div>
                                 <div className="min-w-0">
-                                  <p className="truncate text-sm font-semibold text-[#1c1b19]">
+                                  <p className="truncate text-sm font-semibold text-[#111827]">
                                     {exam.institute}
                                   </p>
-                                  <p className="mt-0.5 truncate text-xs text-[#51483f]">
-                                    {exam.post}
-                                    {exam.duration ? ` · ${exam.duration}` : ""}
-                                    {exam.vacancies
-                                      ? ` · ${exam.vacancies} vacancies`
-                                      : ""}
+                                  <p
+                                    tabIndex={0}
+                                    title={metaSummary}
+                                    aria-label={metaSummary}
+                                    className="mt-0.5 truncate text-xs text-[#4B5563]"
+                                  >
+                                    {metaSummary}
                                   </p>
                                 </div>
                               </div>
 
-                              <div className="flex shrink-0 items-center gap-4">
-                                <div className="flex flex-col items-end gap-1">
+                              <div className="flex items-center justify-between gap-3 md:shrink-0 md:gap-4">
+                                <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-end md:gap-1">
                                   {exam.examDateExact && (
                                     <span
                                       className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold ${examBadgeCls}`}
                                     >
                                       {passed ? (
                                         <Check size={12} />
-                                      ) : countdown.urgency === "red" ? (
+                                      ) : countdown.urgency === "urgent" ? (
                                         <AlertCircle size={12} />
                                       ) : (
                                         <CalendarDays size={12} />
@@ -1360,17 +1422,13 @@ export default function Home() {
                                       {examBadgeText}
                                     </span>
                                   )}
-                                  <span className="text-xs font-medium text-[#51483f]">
+                                  <span className="text-xs font-medium text-[#374151]">
                                     {formatDisplayDate(
                                       exam.examDateExact,
                                       exam.examDateText
                                     ) || "Exam date TBA"}
                                   </span>
                                 </div>
-
-                                <span className="hidden text-xs font-medium text-[#51483f] opacity-0 transition group-hover:opacity-100 xl:inline">
-                                  Open →
-                                </span>
                               </div>
                             </div>
                           );

@@ -19,7 +19,7 @@ const OP_STYLES: Record<ChangeOperation, string> = {
 
 export function HistoryView({ history, loading }: HistoryViewProps) {
   return (
-    <section className="border border-[#e9dfd2] bg-white p-4 sm:p-6">
+    <section className="border border-[#B8AEA0] bg-white p-4 sm:p-6">
       <div className="flex items-center justify-between border-b border-[#eee8df] pb-4">
         <div className="flex items-center gap-2.5">
           <History size={18} className="text-[#51483f]" />
