@@ -1,62 +1,59 @@
 # GovTrack — Development Progress Log
 
 ## Current Milestone
-**Milestone 0 — Audit, Documentation, and Plan** (Completed — awaiting user approval for Milestone 1)
+**Milestone 1 — Database Foundation** (Completed — awaiting user approval for Milestone 2)
 
 ---
 
-## Completed Tasks (Milestone 0)
-- Inspected repository structure, Git status, and remote configuration.
-- Verified installed runtime and dependency versions:
-  - Node.js `v24.16.0`, npm `11.18.0`
-  - Next.js `16.5.3`, React `19.3.1`, TypeScript `5.9.3`, Tailwind CSS `4.3.3`
-  - Prisma `6.19.3`, `@prisma/client` `6.19.3`
-- Inspected `prisma/schema.prisma`, `prisma.config.ts`, `.env`, `.gitignore`, `src/app/page.tsx`, `src/app/globals.css`, and `src/app/layout.tsx`.
-- Ran `npm audit --json` and diagnosed the 4 high-severity vulnerabilities.
-- Ran baseline checks (`npx tsc --noEmit`, `npm run lint`, `npx prisma validate`).
-- Created/updated project documentation: `AGENTS.md`, `README.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/PROGRESS.md`.
+## Completed Tasks
+
+### Milestone 1 — Database Foundation
+- Installed `zod` (runtime validation) and `dotenv` (dev dependency for `prisma.config.ts`).
+- Configured `.env` to store the SQLite database at `data/govtrack.db` (outside `public/` and excluded from Git).
+- Defined `RecruitmentRecord`, `ChangeHistory`, and `AppState` models (with `RecordCategory` and `ChangeOperation` enums) in `prisma/schema.prisma`.
+- Applied initial migration `20261224043713_init` via `npx prisma migrate dev --name init` and generated Prisma Client to `src/generated/prisma`.
+- Created `src/lib/db.ts` (shared `PrismaClient` singleton).
+- Created `src/lib/validation/record.ts` (Zod schemas, category labels, URL validation, and `parseFlexibleDateInput` for exact vs approximate dates).
+
+### Milestone 0 — Audit, Documentation, and Plan
+- Completed repository audit, version checks, `npm audit` diagnosis, and initial documentation (`AGENTS.md`, `README.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/PROGRESS.md`).
 
 ---
 
-## Files Created or Modified
-- `AGENTS.md` (updated: preserved Next.js agent rules, added GovTrack agent instructions)
-- `README.md` (updated: replaced starter template with GovTrack overview, setup, and limitations)
-- `docs/REQUIREMENTS.md` (created: full functional requirements, categories, data rules, UI, Excel, backup)
-- `docs/ARCHITECTURE.md` (created: stack, planned structure, data model design, 8-milestone roadmap)
-- `docs/PROGRESS.md` (created: this progress log)
+## Files Created or Modified (Milestone 1)
+- `package.json` & `package-lock.json` (added `zod` and dev dependency `dotenv`)
+- `prisma/schema.prisma` (defined models, enums, and indexes)
+- `prisma/migrations/20261224043713_init/migration.sql` (initial SQLite migration)
+- `src/lib/db.ts` (created PrismaClient singleton)
+- `src/lib/validation/record.ts` (created Zod schemas and flexible date helpers)
+- `.env` (updated `DATABASE_URL` to `file:../data/govtrack.db` — gitignored)
+- `docs/PROGRESS.md` (updated for Milestone 1)
 
 ---
 
 ## Commands Run & Results
 | Command | Result | Notes |
 | --- | --- | --- |
-| `node -v; npm -v` | Passed | `v24.16.0` / `11.18.0` |
-| `git status; git remote -v` | Passed | Clean working tree on `main`; `origin` points to `https://github.com/kartikeyp011/GovTrack.git` |
-| `npm audit --json` | Exit 1 (4 high) | All 4 high-severity findings are in `prisma` CLI transitive deps (`@prisma/config` -> `deepmerge-ts`, `effect`); fixable only via major upgrade to Prisma 8 |
-| `npx prisma validate` | Passed | Schema at `prisma/schema.prisma` is valid (empty datasource/generator only) |
+| `npm install zod; npm install -D dotenv` | Passed | Installed `zod` and `dotenv`; 4 existing CLI-only `prisma` audit warnings remain |
+| `npx prisma validate` | Passed | Schema valid |
+| `npx prisma migrate dev --name init` | Passed | Created `data/govtrack.db`, applied `20261224043713_init`, generated Prisma Client `6.19.3` |
+| `npx prisma migrate status` | Passed | 1 migration found; database schema is up to date |
 | `npx tsc --noEmit` | Passed | 0 errors |
-| `npm run lint` | Passed | 0 errors, 1 warning (`'Plus' is defined but never used` in `src/app/page.tsx:13`) |
+| `npm run lint` | Passed | 0 errors, 1 pre-existing warning (`Plus` unused in `src/app/page.tsx:13`) |
+| `npm run build` | Passed | Production build succeeded |
+| `git status` | Verified | `data/`, `.env`, and `src/generated/prisma/` are properly excluded by `.gitignore` |
 
 ---
 
-## Decisions & Findings
-1. **Git Remote Already Configured:** `origin` is already set to `https://github.com/kartikeyp011/GovTrack.git` and working tree was clean on `main`.
-2. **Prisma `dotenv` Dependency:** `prisma.config.ts` imports `dotenv/config`. `node_modules/dotenv` currently exists transitively, so adding `dotenv` explicitly in Milestone 1 is recommended for reliability.
-3. **Database Location:** `.env` currently has `DATABASE_URL="file:./dev.db"`. In Milestone 1, this will be moved to `data/govtrack.db` (outside `public/`, already gitignored) and no DB file exists yet.
-4. **Prisma Client Output:** `prisma/schema.prisma` outputs to `../src/generated/prisma`, which is already ignored in `.gitignore`.
-5. **Security Audit:** Do not run `npm audit fix --force` (would jump Prisma 6 -> 8). Keep Prisma 6 pinned; these vulnerabilities are in the Prisma CLI/config tooling, not in runtime browser/app code.
-6. **UI Discrepancies Found in `src/app/page.tsx`:**
-   - All metrics, deadlines, and exam lists are hardcoded demo data.
-   - Sidebar "Notifications To Come" / "Rejected Posts" / "Archive" / "Change History" views are not yet implemented.
-   - `Export` button currently calls `window.print()` instead of Excel generation.
-   - `src/app/layout.tsx` still has default `"Create Next App"` title/description.
+## Decisions & Notes
+- **Security Audit:** Confirmed that the 4 high-severity `npm audit` findings are in `prisma` CLI's `@prisma/config` transitive dependencies (`deepmerge-ts`, `effect`) and do not affect runtime Next.js execution. Kept Prisma `6.19.3` pinned rather than forcing a breaking v8 upgrade.
+- **Exact vs Approximate Dates:** Date fields store both `*Text` (verbatim display/input) and `*Exact` (strict `YYYY-MM-DD` string when exact, `null` otherwise) to prevent timezone shifts and avoid fabricating dates from approximate timelines.
+- **Note on Standalone TS Scripts:** `prisma-client` generates extensionless imports in `src/generated/prisma/client.ts` (for bundler resolution). Standalone verification scripts outside Next.js should use `tsx` rather than raw `node` ESM.
 
 ---
 
 ## Next Milestone & Exact Next Steps
-**Milestone 1 — Database Foundation**
-1. Add `zod` (and explicit `dotenv` if needed) to dependencies.
-2. Update `.env` `DATABASE_URL` to point to `data/govtrack.db` and verify path resolution with `prisma.config.ts`.
-3. Define `RecruitmentRecord`, `ChangeHistory`, and `AppState` models in `prisma/schema.prisma`.
-4. Run `npx prisma migrate dev --name init` and `npx prisma generate`.
-5. Create `src/lib/db.ts` and `src/lib/validation/` schemas, and verify CRUD against SQLite.
+**Milestone 2 — Core Record Operations**
+1. Create `src/lib/services/records.ts` and `src/lib/services/history.ts` using Prisma `$transaction`.
+2. Implement CRUD, lossless category moves, duplicate detection (`institute` + `post` in active categories) with explicit override, archive/restore, and permanent delete with `ChangeHistory` logging.
+3. Add App Router API routes under `src/app/api/records/` and verify persistence across operations.

@@ -1,5 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// Prisma schema for GovTrack (SQLite)
+// Learn more: https://pris.ly/d/prisma-schema
 
 generator client {
   provider = "prisma-client"
@@ -9,4 +9,93 @@ generator client {
 datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
+}
+
+enum RecordCategory {
+  NOTIFICATION_TO_COME
+  REJECTED_POSTS
+  TO_APPLY
+  UPCOMING_EXAM
+  WAITING_FOR_RESULTS
+  DECLARED_RESULTS
+}
+
+enum ChangeOperation {
+  CREATE
+  UPDATE
+  CATEGORY_CHANGE
+  ARCHIVE
+  RESTORE
+  DELETE
+}
+
+model RecruitmentRecord {
+  id                 String          @id @default(cuid())
+  category           RecordCategory
+  institute          String
+  post               String
+  notificationNumber String?
+  payLevel           String?
+  vacancies          String?
+  fees               String?
+
+  // Date fields store both raw/display text (exact, approximate, or unknown)
+  // and an optional strict YYYY-MM-DD string when an exact calendar date is known.
+  expectedDateText   String?
+  expectedDateExact  String?
+  startDateText      String?
+  startDateExact     String?
+  closingDateText    String?
+  closingDateExact   String?
+  examDateText       String?
+  examDateExact      String?
+  resultDateText     String?
+  resultDateExact    String?
+
+  duration           String?
+  syllabus           String?
+  rejectionReason    String?
+  nextStage          String?
+  result             String?
+  notificationUrl    String?
+  applicationUrl     String?
+  notes              String?
+
+  isArchived         Boolean         @default(false)
+  archivedAt         DateTime?
+  originalCategory   RecordCategory?
+  isSeedData         Boolean         @default(false)
+
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  @@index([category, isArchived])
+  @@index([institute, post])
+  @@index([closingDateExact])
+  @@index([updatedAt])
+}
+
+model ChangeHistory {
+  id          String          @id @default(cuid())
+  recordId    String
+  recordLabel String
+  operation   ChangeOperation
+  summary     String
+  changesJson String?
+  createdAt   DateTime        @default(now())
+
+  @@index([recordId])
+  @@index([createdAt])
+}
+
+model AppState {
+  id                String    @id @default("singleton")
+  excelPendingSync  Boolean   @default(false)
+  excelLastSyncedAt DateTime?
+  excelLastError    String?
+  lastBackupPeriod  String?
+  lastBackupAt      DateTime?
+  lastBackupError   String?
+  seedCompletedAt   DateTime?
+  updatedAt         DateTime  @updatedAt
 }
