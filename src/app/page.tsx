@@ -26,6 +26,8 @@ import {
   Menu,
   Clock,
   RefreshCw,
+  HardDriveDownload,
+  RotateCcw,
 } from "lucide-react";
 import {
   CATEGORY_LABELS,
@@ -135,28 +137,49 @@ export default function Home() {
     lastError: string | null;
   }>({ pending: false, lastSyncedAt: null, lastError: null });
   const [syncingExcel, setSyncingExcel] = useState(false);
+  const [backupStatus, setBackupStatus] = useState<{
+    latestFridayPeriod: string;
+    lastBackupPeriod: string | null;
+    lastBackupAt: string | null;
+    lastBackupError: string | null;
+    backups: Array<{
+      filename: string;
+      kind: "weekly" | "manual";
+      period: string;
+      createdAt: string;
+      sizeBytes: number;
+      recordCount: number;
+      integrityCheck: string;
+    }>;
+  } | null>(null);
+  const [creatingBackup, setCreatingBackup] = useState(false);
+  const [restoreTarget, setRestoreTarget] = useState<string | null>(null);
+  const [restoringBackup, setRestoringBackup] = useState(false);
 
   const fetchAllData = useCallback(async () => {
     try {
-      const [activeRes, archRes, histRes, payRes, excelRes] = await Promise.all([
-        fetch("/api/records?archived=false"),
-        fetch("/api/records?archived=true"),
-        fetch("/api/history?limit=150"),
-        fetch("/api/suggestions/pay-levels"),
-        fetch("/api/excel/sync"),
-      ]);
+      const [activeRes, archRes, histRes, payRes, excelRes, backupRes] =
+        await Promise.all([
+          fetch("/api/records?archived=false"),
+          fetch("/api/records?archived=true"),
+          fetch("/api/history?limit=150"),
+          fetch("/api/suggestions/pay-levels"),
+          fetch("/api/excel/sync"),
+          fetch("/api/backup"),
+        ]);
 
       if (!activeRes.ok || !archRes.ok || !histRes.ok || !payRes.ok) {
         throw new Error("Failed to load data from SQLite");
       }
 
-      const [activeData, archData, histData, payData, excelData] =
+      const [activeData, archData, histData, payData, excelData, backupData] =
         await Promise.all([
           activeRes.json(),
           archRes.json(),
           histRes.json(),
           payRes.json(),
           excelRes.ok ? excelRes.json() : Promise.resolve(null),
+          backupRes.ok ? backupRes.json() : Promise.resolve(null),
         ]);
 
       setActiveRecords((activeData.records as RecordDTO[]) ?? []);
@@ -169,6 +192,9 @@ export default function Home() {
           lastSyncedAt: excelData.lastSyncedAt ?? null,
           lastError: excelData.lastError ?? null,
         });
+      }
+      if (backupData) {
+        setBackupStatus(backupData);
       }
     } catch {
       setBanner({
@@ -193,18 +219,24 @@ export default function Home() {
       fetch("/api/history?limit=150"),
       fetch("/api/suggestions/pay-levels"),
       fetch("/api/excel/sync"),
+      fetch("/api/backup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "check" }),
+      }),
     ])
-      .then(async ([activeRes, archRes, histRes, payRes, excelRes]) => {
+      .then(async ([activeRes, archRes, histRes, payRes, excelRes, backupRes]) => {
         if (!activeRes.ok || !archRes.ok || !histRes.ok || !payRes.ok) {
           throw new Error("Failed to load data from SQLite");
         }
-        const [activeData, archData, histData, payData, excelData] =
+        const [activeData, archData, histData, payData, excelData, backupData] =
           await Promise.all([
             activeRes.json(),
             archRes.json(),
             histRes.json(),
             payRes.json(),
             excelRes.ok ? excelRes.json() : Promise.resolve(null),
+            backupRes.ok ? backupRes.json() : Promise.resolve(null),
           ]);
         if (!active) return;
         setActiveRecords((activeData.records as RecordDTO[]) ?? []);
@@ -217,6 +249,20 @@ export default function Home() {
             lastSyncedAt: excelData.lastSyncedAt ?? null,
             lastError: excelData.lastError ?? null,
           });
+        }
+        if (backupData?.status) {
+          setBackupStatus(backupData.status);
+          if (backupData.error) {
+            setBanner({
+              tone: "error",
+              text: `Scheduled weekly backup failed: ${backupData.error}`,
+            });
+          } else if (backupData.ran) {
+            setBanner({
+              tone: "info",
+              text: `Weekly Friday backup created for period ${backupData.period}.`,
+            });
+          }
         }
       })
       .catch(() => {
@@ -352,6 +398,67 @@ export default function Home() {
       });
     } finally {
       setSyncingExcel(false);
+    }
+  }
+
+  async function handleCreateManualBackup() {
+    setCreatingBackup(true);
+    try {
+      const res = await fetch("/api/backup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "create" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBanner({
+          tone: "error",
+          text: data.error ?? "Failed to create backup.",
+        });
+        return;
+      }
+      if (data.status) setBackupStatus(data.status);
+      setBanner({
+        tone: "success",
+        text: `Backup created: ${data.backup?.filename ?? "completed"}.`,
+      });
+    } catch {
+      setBanner({ tone: "error", text: "Network error while creating backup." });
+    } finally {
+      setCreatingBackup(false);
+    }
+  }
+
+  async function handleConfirmRestoreBackup() {
+    if (!restoreTarget) return;
+    setRestoringBackup(true);
+    try {
+      const res = await fetch("/api/backup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "restore", filename: restoreTarget }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBanner({
+          tone: "error",
+          text: data.error ?? "Failed to restore backup.",
+        });
+        return;
+      }
+      setRestoreTarget(null);
+      setBanner({
+        tone: "success",
+        text: `Database restored from ${data.restoredFrom}.`,
+      });
+      await loadAllData();
+    } catch {
+      setBanner({
+        tone: "error",
+        text: "Network error while restoring backup.",
+      });
+    } finally {
+      setRestoringBackup(false);
     }
   }
 
@@ -737,19 +844,111 @@ export default function Home() {
 
           <div className="flex-1 px-5 pb-7 sm:px-8 lg:px-10">
             {active === "SETTINGS" ? (
-              <section className="bg-[#f2ece3] p-6">
-                <h2 className="text-xl font-semibold">Appearance</h2>
-                <p className="mt-2 text-sm text-[#827b73]">
-                  Switch between the light and dark visual previews.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setDark(!dark)}
-                  className="mt-5 bg-[#242321] px-4 py-3 text-sm text-white"
-                >
-                  Toggle appearance
-                </button>
-              </section>
+              <div className="space-y-5">
+                <section className="bg-[#f2ece3] p-6">
+                  <h2 className="text-xl font-semibold">Appearance</h2>
+                  <p className="mt-2 text-sm text-[#827b73]">
+                    Switch between the light and dark visual previews.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setDark(!dark)}
+                    className="mt-5 bg-[#242321] px-4 py-3 text-sm text-white"
+                  >
+                    Toggle appearance
+                  </button>
+                </section>
+
+                <section className="border border-[#e9dfd2] bg-white p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eee8df] pb-4">
+                    <div>
+                      <h2 className="text-lg font-semibold text-[#292725]">
+                        Backup &amp; Recovery
+                      </h2>
+                      <p className="mt-1 text-xs text-[#756c61]">
+                        Weekly Friday backups (retaining latest 30) with startup
+                        missed-backup checks. Stored in <code>backups/</code>.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={creatingBackup}
+                      onClick={() => void handleCreateManualBackup()}
+                      className="flex items-center gap-2 bg-[#242321] px-4 py-2.5 text-xs font-medium text-white hover:bg-black disabled:opacity-60"
+                    >
+                      <HardDriveDownload size={15} />
+                      {creatingBackup ? "Creating..." : "Create Backup Now"}
+                    </button>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="bg-[#faf7f1] p-3">
+                      <p className="text-[10px] text-[#827b73]">
+                        Current Weekly Period
+                      </p>
+                      <p className="mt-1 text-xs font-semibold text-[#292725]">
+                        {backupStatus?.latestFridayPeriod ?? "—"} (Friday)
+                      </p>
+                    </div>
+                    <div className="bg-[#faf7f1] p-3">
+                      <p className="text-[10px] text-[#827b73]">
+                        Last Weekly Backup Period
+                      </p>
+                      <p className="mt-1 text-xs font-semibold text-[#292725]">
+                        {backupStatus?.lastBackupPeriod ?? "None yet"}
+                      </p>
+                    </div>
+                    <div className="bg-[#faf7f1] p-3">
+                      <p className="text-[10px] text-[#827b73]">
+                        Last Backup Time
+                      </p>
+                      <p className="mt-1 text-xs font-semibold text-[#292725]">
+                        {backupStatus?.lastBackupAt
+                          ? new Date(backupStatus.lastBackupAt).toLocaleString()
+                          : "—"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4">
+                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#665f56]">
+                      Available Backups ({backupStatus?.backups.length ?? 0})
+                    </h3>
+                    {!backupStatus || backupStatus.backups.length === 0 ? (
+                      <p className="border border-dashed border-[#d7cbbd] bg-[#faf7f1] p-4 text-xs text-[#827b73]">
+                        No backups found yet.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-[#eee8df] border border-[#eee8df]">
+                        {backupStatus.backups.map((b) => (
+                          <div
+                            key={b.filename}
+                            className="flex flex-wrap items-center justify-between gap-3 p-3 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-medium text-[#292725]">
+                                {b.filename}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-[#756c61]">
+                                {b.kind.toUpperCase()} · {b.recordCount} records ·{" "}
+                                {Math.max(1, Math.round(b.sizeBytes / 1024))} KB ·
+                                Integrity: {b.integrityCheck}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setRestoreTarget(b.filename)}
+                              className="flex items-center gap-1.5 border border-[#d7cbbd] bg-[#f2ece3] px-3 py-1.5 text-xs font-medium text-[#292725] hover:bg-[#e8dfd2]"
+                            >
+                              <RotateCcw size={13} /> Restore
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </section>
+              </div>
             ) : active === "HISTORY" ? (
               <HistoryView history={historyItems} loading={loading} />
             ) : active === "ARCHIVE" ? (
@@ -1300,6 +1499,21 @@ export default function Home() {
         onArchive={handleArchiveRecord}
         onRestore={handleRestoreRecord}
         onRequestDelete={setDeleteTarget}
+      />
+
+      <ConfirmDialog
+        open={Boolean(restoreTarget)}
+        title="Restore database from backup?"
+        description={
+          restoreTarget
+            ? `This will replace the current SQLite database with "${restoreTarget}". A safety snapshot of your current database will be saved in data/ first.`
+            : ""
+        }
+        confirmLabel="Restore Backup"
+        confirmTone="primary"
+        busy={restoringBackup}
+        onConfirm={() => void handleConfirmRestoreBackup()}
+        onCancel={() => setRestoreTarget(null)}
       />
 
       <ConfirmDialog
