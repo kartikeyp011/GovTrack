@@ -11,6 +11,7 @@ import {
   createRecordInputSchema,
   recordCategorySchema,
 } from "@/lib/validation/record";
+import { syncExcelWorkbook } from "@/lib/excel/workbook";
 
 const SORT_FIELDS = new Set<SortField>([
   "updatedAt",
@@ -67,7 +68,8 @@ export async function POST(request: NextRequest) {
     const { confirmDuplicate, ...recordInput } = parsed;
 
     const record = await createRecord(recordInput, { confirmDuplicate });
-    return NextResponse.json({ record }, { status: 201 });
+    const excelSync = await syncExcelWorkbook();
+    return NextResponse.json({ record, excelSync }, { status: 201 });
   } catch (error) {
     return toErrorResponse(error);
   }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { toErrorResponse } from "@/lib/errors";
 import { archiveRecord } from "@/lib/services/records";
+import { syncExcelWorkbook } from "@/lib/excel/workbook";
 
 export async function POST(
   _request: NextRequest,
@@ -9,7 +10,8 @@ export async function POST(
   try {
     const { id } = await context.params;
     const record = await archiveRecord(id);
-    return NextResponse.json({ record });
+    const excelSync = await syncExcelWorkbook();
+    return NextResponse.json({ record, excelSync });
   } catch (error) {
     return toErrorResponse(error);
   }

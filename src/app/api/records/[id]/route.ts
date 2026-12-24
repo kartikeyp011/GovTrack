@@ -7,6 +7,7 @@ import {
   updateRecord,
 } from "@/lib/services/records";
 import { updateRecordInputSchema } from "@/lib/validation/record";
+import { syncExcelWorkbook } from "@/lib/excel/workbook";
 
 const updateRequestSchema = updateRecordInputSchema.extend({
   confirmDuplicate: z.boolean().optional(),
@@ -36,7 +37,8 @@ export async function PATCH(
     const { confirmDuplicate, ...updateInput } = parsed;
 
     const record = await updateRecord(id, updateInput, { confirmDuplicate });
-    return NextResponse.json({ record });
+    const excelSync = await syncExcelWorkbook();
+    return NextResponse.json({ record, excelSync });
   } catch (error) {
     return toErrorResponse(error);
   }
@@ -49,7 +51,8 @@ export async function DELETE(
   try {
     const { id } = await context.params;
     const result = await deleteRecordPermanently(id);
-    return NextResponse.json(result);
+    const excelSync = await syncExcelWorkbook();
+    return NextResponse.json({ ...result, excelSync });
   } catch (error) {
     return toErrorResponse(error);
   }

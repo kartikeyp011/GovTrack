@@ -3,6 +3,7 @@ import { z } from "zod";
 import { toErrorResponse } from "@/lib/errors";
 import { restoreRecord } from "@/lib/services/records";
 import { recordCategorySchema } from "@/lib/validation/record";
+import { syncExcelWorkbook } from "@/lib/excel/workbook";
 
 const restoreRequestSchema = z
   .object({
@@ -25,7 +26,8 @@ export async function POST(
     }
 
     const record = await restoreRecord(id, targetCategory);
-    return NextResponse.json({ record });
+    const excelSync = await syncExcelWorkbook();
+    return NextResponse.json({ record, excelSync });
   } catch (error) {
     return toErrorResponse(error);
   }

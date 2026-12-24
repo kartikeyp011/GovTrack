@@ -247,8 +247,15 @@ export function CategoryView({
                 return (
                   <tr
                     key={rec.id}
+                    tabIndex={0}
                     onClick={() => onSelectRecord(rec)}
-                    className="cursor-pointer transition hover:bg-[#faf7f1]"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onSelectRecord(rec);
+                      }
+                    }}
+                    className="cursor-pointer transition hover:bg-[#faf7f1] focus:bg-[#faf7f1] focus:outline-none"
                   >
                     <td className="px-3 py-3">
                       <p className="font-semibold text-[#292725]">

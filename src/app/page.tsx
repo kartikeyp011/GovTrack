@@ -23,6 +23,9 @@ import {
   History,
   X,
   Ban,
+  Menu,
+  Clock,
+  RefreshCw,
 } from "lucide-react";
 import {
   CATEGORY_LABELS,
@@ -107,6 +110,7 @@ export default function Home() {
     "all" | "applications" | "exams"
   >("all");
   const [dark, setDark] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [activeRecords, setActiveRecords] = useState<RecordDTO[]>([]);
   const [archivedRecords, setArchivedRecords] = useState<RecordDTO[]>([]);
@@ -125,31 +129,47 @@ export default function Home() {
   const [detailRecord, setDetailRecord] = useState<RecordDTO | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<RecordDTO | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [excelStatus, setExcelStatus] = useState<{
+    pending: boolean;
+    lastSyncedAt: string | null;
+    lastError: string | null;
+  }>({ pending: false, lastSyncedAt: null, lastError: null });
+  const [syncingExcel, setSyncingExcel] = useState(false);
 
   const fetchAllData = useCallback(async () => {
     try {
-      const [activeRes, archRes, histRes, payRes] = await Promise.all([
+      const [activeRes, archRes, histRes, payRes, excelRes] = await Promise.all([
         fetch("/api/records?archived=false"),
         fetch("/api/records?archived=true"),
         fetch("/api/history?limit=150"),
         fetch("/api/suggestions/pay-levels"),
+        fetch("/api/excel/sync"),
       ]);
 
       if (!activeRes.ok || !archRes.ok || !histRes.ok || !payRes.ok) {
         throw new Error("Failed to load data from SQLite");
       }
 
-      const [activeData, archData, histData, payData] = await Promise.all([
-        activeRes.json(),
-        archRes.json(),
-        histRes.json(),
-        payRes.json(),
-      ]);
+      const [activeData, archData, histData, payData, excelData] =
+        await Promise.all([
+          activeRes.json(),
+          archRes.json(),
+          histRes.json(),
+          payRes.json(),
+          excelRes.ok ? excelRes.json() : Promise.resolve(null),
+        ]);
 
       setActiveRecords((activeData.records as RecordDTO[]) ?? []);
       setArchivedRecords((archData.records as RecordDTO[]) ?? []);
       setHistoryItems((histData.history as ChangeHistoryDTO[]) ?? []);
       setPayLevels((payData.suggestions as string[]) ?? []);
+      if (excelData) {
+        setExcelStatus({
+          pending: Boolean(excelData.pending),
+          lastSyncedAt: excelData.lastSyncedAt ?? null,
+          lastError: excelData.lastError ?? null,
+        });
+      }
     } catch {
       setBanner({
         tone: "error",
@@ -172,22 +192,32 @@ export default function Home() {
       fetch("/api/records?archived=true"),
       fetch("/api/history?limit=150"),
       fetch("/api/suggestions/pay-levels"),
+      fetch("/api/excel/sync"),
     ])
-      .then(async ([activeRes, archRes, histRes, payRes]) => {
+      .then(async ([activeRes, archRes, histRes, payRes, excelRes]) => {
         if (!activeRes.ok || !archRes.ok || !histRes.ok || !payRes.ok) {
           throw new Error("Failed to load data from SQLite");
         }
-        const [activeData, archData, histData, payData] = await Promise.all([
-          activeRes.json(),
-          archRes.json(),
-          histRes.json(),
-          payRes.json(),
-        ]);
+        const [activeData, archData, histData, payData, excelData] =
+          await Promise.all([
+            activeRes.json(),
+            archRes.json(),
+            histRes.json(),
+            payRes.json(),
+            excelRes.ok ? excelRes.json() : Promise.resolve(null),
+          ]);
         if (!active) return;
         setActiveRecords((activeData.records as RecordDTO[]) ?? []);
         setArchivedRecords((archData.records as RecordDTO[]) ?? []);
         setHistoryItems((histData.history as ChangeHistoryDTO[]) ?? []);
         setPayLevels((payData.suggestions as string[]) ?? []);
+        if (excelData) {
+          setExcelStatus({
+            pending: Boolean(excelData.pending),
+            lastSyncedAt: excelData.lastSyncedAt ?? null,
+            lastError: excelData.lastError ?? null,
+          });
+        }
       })
       .catch(() => {
         if (active) {
@@ -294,6 +324,37 @@ export default function Home() {
     }
   }
 
+  async function handleRetryExcelSync() {
+    setSyncingExcel(true);
+    try {
+      const res = await fetch("/api/excel/sync", { method: "POST" });
+      const data = await res.json();
+      setExcelStatus({
+        pending: Boolean(data.pending),
+        lastSyncedAt: data.syncedAt ?? null,
+        lastError: data.error ?? null,
+      });
+      if (data.synced) {
+        setBanner({
+          tone: "success",
+          text: "Recruitment_Tracker.xlsx synchronized successfully.",
+        });
+      } else {
+        setBanner({
+          tone: "error",
+          text: data.error ?? "Excel sync is still pending.",
+        });
+      }
+    } catch {
+      setBanner({
+        tone: "error",
+        text: "Network error while retrying Excel sync.",
+      });
+    } finally {
+      setSyncingExcel(false);
+    }
+  }
+
   async function handleConfirmDelete() {
     if (!deleteTarget) return;
     setDeleting(true);
@@ -379,6 +440,21 @@ export default function Home() {
       )
       .slice(0, 6);
   }, [activeRecords, timelineFilter, query]);
+
+  const closingDeadlines = useMemo(() => {
+    return activeRecords
+      .filter((r) => r.category === "TO_APPLY" && r.closingDateExact)
+      .sort((a, b) =>
+        (a.closingDateExact ?? "").localeCompare(b.closingDateExact ?? "")
+      )
+      .slice(0, 5);
+  }, [activeRecords]);
+
+  const recentlyUpdated = useMemo(() => {
+    return [...activeRecords]
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .slice(0, 5);
+  }, [activeRecords]);
 
   const defaultAddCategory: RecordCategory =
     active !== "DASHBOARD" &&
@@ -477,7 +553,16 @@ export default function Home() {
           <header className="px-5 pb-5 pt-7 sm:px-8 sm:pb-6 sm:pt-9 lg:px-10">
             <div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-[#b9efdc] text-[#152e26] sm:hidden">
+                <button
+                  type="button"
+                  aria-label="Open navigation menu"
+                  aria-expanded={mobileMenuOpen}
+                  onClick={() => setMobileMenuOpen((prev) => !prev)}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center bg-[#f2ece3] text-[#292725] sm:hidden"
+                >
+                  {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+                </button>
+                <div className="hidden h-11 w-11 shrink-0 items-center justify-center bg-[#b9efdc] text-[#152e26] sm:hidden">
                   <BriefcaseBusiness size={21} />
                 </div>
                 <div>
@@ -519,6 +604,40 @@ export default function Home() {
               </div>
             </div>
 
+            {mobileMenuOpen && (
+              <nav
+                aria-label="Mobile navigation"
+                className="mt-4 grid grid-cols-2 gap-1.5 border border-[#e3dcd2] bg-[#f7f2ea] p-2.5 sm:hidden"
+              >
+                {navigation.map(({ key, label, icon: Icon }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      setActive(key);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`flex items-center gap-2 px-3 py-2 text-left text-xs ${
+                      active === key
+                        ? "bg-[#242321] text-white"
+                        : "bg-white text-[#39352f]"
+                    }`}
+                  >
+                    <Icon size={14} />
+                    <span className="truncate">{label}</span>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setDark(!dark)}
+                  className="flex items-center gap-2 bg-white px-3 py-2 text-left text-xs text-[#39352f]"
+                >
+                  {dark ? <Moon size={14} /> : <Sun size={14} />}
+                  <span>{dark ? "Light mode" : "Dark mode"}</span>
+                </button>
+              </nav>
+            )}
+
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
               <nav className="flex max-w-full flex-wrap items-center gap-1.5">
                 {[
@@ -549,18 +668,50 @@ export default function Home() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() =>
-                    setBanner({
-                      tone: "info",
-                      text: "Excel (.xlsx) export and automatic sync will be enabled in Milestone 5.",
-                    })
+                  onClick={() => void handleRetryExcelSync()}
+                  disabled={syncingExcel}
+                  title={
+                    excelStatus.lastSyncedAt
+                      ? `Last synced: ${new Date(
+                          excelStatus.lastSyncedAt
+                        ).toLocaleString()}`
+                      : "Sync Recruitment_Tracker.xlsx"
                   }
+                  className="flex h-10 items-center gap-2 border border-[#d7cbbd] bg-[#f2ece3] px-3 text-xs font-medium text-[#39352f] transition hover:bg-[#eae1d6] disabled:opacity-60"
+                >
+                  <RefreshCw
+                    size={14}
+                    className={syncingExcel ? "animate-spin" : ""}
+                  />
+                  {syncingExcel ? "Syncing..." : "Sync"}
+                </button>
+                <a
+                  href="/api/excel/download"
+                  download="Recruitment_Tracker.xlsx"
                   className="flex h-10 items-center gap-2 bg-[#b9efdc] px-3.5 text-xs font-medium text-[#173b2e] transition hover:bg-[#a3e5ce]"
                 >
                   Export <Download size={15} />
-                </button>
+                </a>
               </div>
             </div>
+
+            {excelStatus.pending && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-[#d6b06b] bg-[#f8e2b9] px-4 py-3 text-xs text-[#6b4810]">
+                <span>
+                  <strong>Excel sync pending:</strong>{" "}
+                  {excelStatus.lastError ??
+                    "Workbook write failed. Your database changes are safely saved."}
+                </span>
+                <button
+                  type="button"
+                  disabled={syncingExcel}
+                  onClick={() => void handleRetryExcelSync()}
+                  className="bg-[#242321] px-3 py-1.5 text-[11px] font-medium text-white hover:bg-black disabled:opacity-60"
+                >
+                  {syncingExcel ? "Retrying..." : "Retry Excel Sync"}
+                </button>
+              </div>
+            )}
 
             {banner && (
               <div
@@ -780,8 +931,16 @@ export default function Home() {
                           return (
                             <div
                               key={item.id}
+                              role="button"
+                              tabIndex={0}
                               onClick={() => setDetailRecord(item)}
-                              className="grid cursor-pointer grid-cols-1 gap-2 transition hover:opacity-95 sm:grid-cols-4"
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  setDetailRecord(item);
+                                }
+                              }}
+                              className="grid cursor-pointer grid-cols-1 gap-2 transition hover:opacity-95 focus:outline-2 focus:outline-[#242321] sm:grid-cols-4"
                             >
                               <div
                                 className={`sm:col-span-2 border border-black/[0.025] p-3 ${tones[toneKey]}`}
@@ -905,8 +1064,16 @@ export default function Home() {
                         {upcomingExams.map((exam) => (
                           <div
                             key={exam.id}
+                            role="button"
+                            tabIndex={0}
                             onClick={() => setDetailRecord(exam)}
-                            className="cursor-pointer bg-[#d8d1fa] p-3.5 transition hover:opacity-95"
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                setDetailRecord(exam);
+                              }
+                            }}
+                            className="cursor-pointer bg-[#d8d1fa] p-3.5 transition hover:opacity-95 focus:outline-2 focus:outline-[#242321]"
                           >
                             <div className="flex items-start gap-3">
                               <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-white/70">
@@ -947,6 +1114,96 @@ export default function Home() {
                     </section>
                   </div>
                 </div>
+
+                <section className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+                  <div className="bg-white p-5 sm:p-6">
+                    <SectionTitle
+                      title="Closing-Soon Deadlines"
+                      subtitle="Exact application closing dates (overdue, 7-day amber, or upcoming)."
+                      actionLabel="Open To Apply"
+                      onAction={() => setActive("TO_APPLY")}
+                    />
+                    {closingDeadlines.length === 0 ? (
+                      <p className="border border-dashed border-[#d7cbbd] bg-[#faf7f1] p-4 text-xs text-[#827b73]">
+                        No exact closing dates in To Apply yet.
+                      </p>
+                    ) : (
+                      <ul className="space-y-2">
+                        {closingDeadlines.map((rec) => {
+                          const dl = getDeadlineUrgency(rec.closingDateExact);
+                          const badgeCls =
+                            dl.urgency === "red"
+                              ? "bg-[#f4c7c6] text-[#7a2320]"
+                              : dl.urgency === "amber"
+                              ? "bg-[#f8e2b9] text-[#6b4810]"
+                              : "bg-[#f2ece3] text-[#51483f]";
+                          return (
+                            <li key={rec.id}>
+                              <button
+                                type="button"
+                                onClick={() => setDetailRecord(rec)}
+                                className="flex w-full items-center justify-between gap-3 border border-[#eee8df] bg-[#fcfaf7] px-3.5 py-2.5 text-left transition hover:border-[#d7cbbd]"
+                              >
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-semibold text-[#292725]">
+                                    {rec.institute} — {rec.post}
+                                  </p>
+                                  <p className="mt-0.5 text-[10px] text-[#756c61]">
+                                    Closes: {rec.closingDateText}
+                                  </p>
+                                </div>
+                                <span
+                                  className={`shrink-0 px-2 py-0.5 text-[10px] font-semibold ${badgeCls}`}
+                                >
+                                  {dl.label}
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+
+                  <div className="bg-white p-5 sm:p-6">
+                    <SectionTitle
+                      title="Recently Updated"
+                      subtitle="Latest edits and newly added records."
+                      actionLabel="View history"
+                      onAction={() => setActive("HISTORY")}
+                    />
+                    {recentlyUpdated.length === 0 ? (
+                      <p className="border border-dashed border-[#d7cbbd] bg-[#faf7f1] p-4 text-xs text-[#827b73]">
+                        No records updated yet.
+                      </p>
+                    ) : (
+                      <ul className="space-y-2">
+                        {recentlyUpdated.map((rec) => (
+                          <li key={rec.id}>
+                            <button
+                              type="button"
+                              onClick={() => setDetailRecord(rec)}
+                              className="flex w-full items-center justify-between gap-3 border border-[#eee8df] bg-[#fcfaf7] px-3.5 py-2.5 text-left transition hover:border-[#d7cbbd]"
+                            >
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-semibold text-[#292725]">
+                                  {rec.institute} — {rec.post}
+                                </p>
+                                <p className="mt-0.5 text-[10px] text-[#756c61]">
+                                  {CATEGORY_LABELS[rec.category]}
+                                </p>
+                              </div>
+                              <span className="flex shrink-0 items-center gap-1 text-[10px] text-[#827b73]">
+                                <Clock size={12} />
+                                {new Date(rec.updatedAt).toLocaleDateString()}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </section>
 
                 <section className="mt-5 bg-white p-5 sm:p-6">
                   <SectionTitle

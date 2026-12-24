@@ -66,6 +66,15 @@ export function RecordDetailModal({
     };
   }, [record]);
 
+  useEffect(() => {
+    if (!record) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [record, onClose]);
+
   if (!record) return null;
 
   const loadingHistory = loadedHistory?.recordId !== record.id;
