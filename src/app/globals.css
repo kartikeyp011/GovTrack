@@ -107,14 +107,14 @@ body {
   color: #374151 !important;
 }
 .govtrack-dark .govtrack-badge-urgent {
-  background-color: #FEE2E2 !important;
-  color: #DC2626 !important;
+  background-color: #DC2626 !important;
+  color: #ffffff !important;
 }
 .govtrack-dark .govtrack-badge-warning {
-  background-color: #FEF3C7 !important;
-  color: #B45309 !important;
+  background-color: #F59E0B !important;
+  color: #1F1600 !important;
 }
 .govtrack-dark .govtrack-badge-normal {
-  background-color: #3f3b35 !important;
-  color: #e5e0d8 !important;
+  background-color: #4b463f !important;
+  color: #f5f1eb !important;
 }

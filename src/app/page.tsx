@@ -60,22 +60,26 @@ const navigation: Array<{
   icon: typeof LayoutDashboard;
 }> = [
   { key: "DASHBOARD", label: "Dashboard", icon: LayoutDashboard },
-  { key: "TO_APPLY", label: "To Apply", icon: BriefcaseBusiness },
-  { key: "UPCOMING_EXAM", label: "Upcoming Exam", icon: CalendarDays },
-  { key: "WAITING_FOR_RESULTS", label: "Waiting for Results", icon: Clock3 },
+  { key: "TO_APPLY", label: "Applications to Apply", icon: BriefcaseBusiness },
+  { key: "UPCOMING_EXAM", label: "Upcoming Exams", icon: CalendarDays },
+  { key: "WAITING_FOR_RESULTS", label: "Results Awaited", icon: Clock3 },
   { key: "DECLARED_RESULTS", label: "Declared Results", icon: CheckCircle2 },
-  { key: "NOTIFICATION_TO_COME", label: "Notification To Come", icon: Bell },
-  { key: "REJECTED_POSTS", label: "Rejected Posts", icon: Ban },
+  {
+    key: "NOTIFICATION_TO_COME",
+    label: "Expected Notifications",
+    icon: Bell,
+  },
+  { key: "REJECTED_POSTS", label: "Rejected / Ineligible", icon: Ban },
   { key: "ARCHIVE", label: "Archive", icon: Archive },
   { key: "HISTORY", label: "Change History", icon: History },
 ];
 
 const tones: Record<string, string> = {
-  pink: "bg-[#f4c7c6]",
-  yellow: "bg-[#f8e2b9]",
-  purple: "bg-[#d8d1fa]",
-  blue: "bg-[#c8edf1]",
-  mint: "bg-[#b9efdc]",
+  pink: "bg-[#f2a7a5]",
+  yellow: "bg-[#fbd38d]",
+  purple: "bg-[#c3b5fd]",
+  blue: "bg-[#93c5fd]",
+  mint: "bg-[#6ee7b7]",
 };
 
 function SectionTitle({
@@ -614,7 +618,7 @@ export default function Home() {
       className={`relative ${
         isDashboard ? "min-h-screen lg:h-screen lg:overflow-hidden" : "min-h-screen"
       } overflow-x-hidden ${
-        dark ? "govtrack-dark bg-[#181715]" : "bg-[#f1c5c2]"
+        dark ? "govtrack-dark bg-[#181715]" : "bg-[#eab0ac]"
       } p-0 transition-colors`}
     >
       <div
@@ -699,8 +703,15 @@ export default function Home() {
         </aside>
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <header className="shrink-0 px-5 pb-6 pt-6 sm:px-8 sm:pb-7 sm:pt-7 lg:px-10">
-            <div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
+          <header
+            className={`shrink-0 px-5 sm:px-8 lg:px-10 ${
+              !isDashboard
+                ? "pb-2 pt-3 sm:pb-3 sm:pt-5"
+                : "pb-6 pt-6 sm:pb-7 sm:pt-7"
+            }`}
+          >
+            {isDashboard ? (
+              <div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
               <div className="flex items-center gap-3">
                 <button
                   type="button"
@@ -718,22 +729,6 @@ export default function Home() {
                   <h1 className="text-[23px] font-medium tracking-[-0.045em] sm:text-[30px]">
                     Welcome back, <span className="font-bold">Kartikey!</span>
                   </h1>
-                  {active !== "DASHBOARD" && (
-                    <p className="mt-1 flex items-center gap-1.5 text-xs text-[#4B5563] sm:text-sm">
-                      <button
-                        type="button"
-                        onClick={() => setActive("DASHBOARD")}
-                        className="hover:text-[#111827] hover:underline"
-                      >
-                        Dashboard
-                      </button>
-                      <span>/</span>
-                      <span className="font-medium text-[#111827]">
-                        {navigation.find((n) => n.key === active)?.label ??
-                          "Settings"}
-                      </span>
-                    </p>
-                  )}
                 </div>
               </div>
 
@@ -838,7 +833,20 @@ export default function Home() {
                   Export <Download size={14} />
                 </a>
               </div>
-            </div>
+              </div>
+            ) : (
+              <div className="flex items-center sm:hidden">
+                <button
+                  type="button"
+                  aria-label="Open navigation menu"
+                  aria-expanded={mobileMenuOpen}
+                  onClick={() => setMobileMenuOpen((prev) => !prev)}
+                  className="flex h-10 w-10 items-center justify-center bg-[#f2ece3] text-[#292725]"
+                >
+                  {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+                </button>
+              </div>
+            )}
 
             {mobileMenuOpen && (
               <nav
@@ -1065,6 +1073,7 @@ export default function Home() {
               />
             ) : active !== "DASHBOARD" ? (
               <CategoryView
+                key={active}
                 mode="category"
                 category={active}
                 records={activeRecords}
@@ -1100,7 +1109,7 @@ export default function Home() {
                           <span>{counts.closingSoon} closing soon</span>
                         ),
                       color: "pink",
-                      iconBoxCls: "bg-[#e9a8a6] text-[#3b1514]",
+                      iconBoxCls: "bg-[#de7875] text-[#2b0b0a]",
                       icon: BriefcaseBusiness,
                     },
                     {
@@ -1111,7 +1120,7 @@ export default function Home() {
                         : String(counts.byCategory.UPCOMING_EXAM),
                       subtitleNode: <span>Exams on your tracker</span>,
                       color: "yellow",
-                      iconBoxCls: "bg-[#edd096] text-[#3d2c00]",
+                      iconBoxCls: "bg-[#e5a94c] text-[#2e1c00]",
                       icon: CalendarDays,
                     },
                     {
@@ -1124,7 +1133,7 @@ export default function Home() {
                         <span>{counts.totalActive} total active records</span>
                       ),
                       color: "purple",
-                      iconBoxCls: "bg-[#bfb3f5] text-[#22194d]",
+                      iconBoxCls: "bg-[#9d87f5] text-[#1c1045]",
                       icon: FileClock,
                     },
                   ].map(
@@ -1185,7 +1194,7 @@ export default function Home() {
                   {/* Left: Applications (To Apply) — Semantic Urgency Cards */}
                   <section className="flex min-h-0 flex-col border border-[#B8AEA0] bg-white p-4 sm:p-5">
                     <SectionTitle
-                      title="Applications (To Apply)"
+                      title="Applications to Apply"
                       subtitle="Closing within 7 days or overdue."
                       actionLabel="View all"
                       onAction={() => setActive("TO_APPLY")}
@@ -1215,16 +1224,16 @@ export default function Home() {
                           );
                           const badgeCls =
                             deadline.urgency === "urgent"
-                              ? "govtrack-badge-urgent bg-[#FEE2E2] text-[#DC2626]"
+                              ? "govtrack-badge-urgent bg-[#DC2626] text-white"
                               : deadline.urgency === "warning"
-                              ? "govtrack-badge-warning bg-[#FEF3C7] text-[#B45309]"
-                              : "govtrack-badge-normal bg-[#F3F4F6] text-[#374151]";
+                              ? "govtrack-badge-warning bg-[#F59E0B] text-[#1F1600]"
+                              : "govtrack-badge-normal bg-[#E5E7EB] text-[#1F2937]";
                           const railCls =
                             deadline.urgency === "urgent"
-                              ? "border-l-4 border-l-[#DC2626]"
+                              ? "border-l-4 border-l-[#B91C1C]"
                               : deadline.urgency === "warning"
                               ? "border-l-4 border-l-[#D97706]"
-                              : "border-l-4 border-l-[#D1D5DB]";
+                              : "border-l-4 border-l-[#6B7280]";
                           const feeText =
                             item.fees === "0"
                               ? "Free (₹0)"
@@ -1249,7 +1258,7 @@ export default function Home() {
                             >
                               {/* Top row on mobile / Left on desktop */}
                               <div className="flex min-w-0 flex-1 items-center gap-3">
-                                <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-[#f4c7c6] text-[#3b1514]">
+                                <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-[#f2a7a5] text-[#2b0b0a]">
                                   <Building2 size={16} />
                                 </span>
                                 <div className="min-w-0">
@@ -1349,19 +1358,19 @@ export default function Home() {
                             ? "Exam today"
                             : countdown.label.replace("Due in ", "In ");
                           const examBadgeCls = passed
-                            ? "govtrack-badge-normal border border-[#D1D5DB] bg-[#F3F4F6] text-[#374151]"
+                            ? "govtrack-badge-normal border border-[#9CA3AF] bg-[#E5E7EB] text-[#1F2937]"
                             : countdown.urgency === "urgent"
-                            ? "govtrack-badge-urgent bg-[#FEE2E2] text-[#DC2626]"
+                            ? "govtrack-badge-urgent bg-[#DC2626] text-white"
                             : countdown.urgency === "warning"
-                            ? "govtrack-badge-warning bg-[#FEF3C7] text-[#B45309]"
-                            : "govtrack-badge-normal bg-[#F3F4F6] text-[#374151]";
+                            ? "govtrack-badge-warning bg-[#F59E0B] text-[#1F1600]"
+                            : "govtrack-badge-normal bg-[#DBEAFE] text-[#1E3A8A]";
                           const examRailCls = passed
-                            ? "border-l-4 border-l-[#D1D5DB]"
+                            ? "border-l-4 border-l-[#9CA3AF]"
                             : countdown.urgency === "urgent"
-                            ? "border-l-4 border-l-[#DC2626]"
+                            ? "border-l-4 border-l-[#B91C1C]"
                             : countdown.urgency === "warning"
                             ? "border-l-4 border-l-[#D97706]"
-                            : "border-l-4 border-l-[#D1D5DB]";
+                            : "border-l-4 border-l-[#2563EB]";
                           const formattedDuration = formatExamDuration(
                             exam.duration
                           );
@@ -1388,7 +1397,7 @@ export default function Home() {
                               className={`group flex cursor-pointer flex-col gap-2.5 border border-[#C8BEB0] bg-[#fcfaf7] p-3 transition hover:border-[#111827]/60 hover:bg-[#f2ece3] focus:outline-2 focus:outline-[#111827] md:flex-row md:items-center md:justify-between ${examRailCls}`}
                             >
                               <div className="flex min-w-0 flex-1 items-center gap-3">
-                                <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-[#d8d1fa] text-[#22194d]">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-[#c3b5fd] text-[#1c1045]">
                                   <GraduationCap size={17} />
                                 </div>
                                 <div className="min-w-0">

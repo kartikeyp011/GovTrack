@@ -77,11 +77,11 @@ export const CATEGORY_ORDER: RecordCategory[] = [
 ];
 
 export const CATEGORY_LABELS: Record<RecordCategory, string> = {
-  NOTIFICATION_TO_COME: "Notification To Come",
-  REJECTED_POSTS: "Rejected Posts",
-  TO_APPLY: "To Apply",
-  UPCOMING_EXAM: "Upcoming Exam",
-  WAITING_FOR_RESULTS: "Waiting for Results",
+  NOTIFICATION_TO_COME: "Expected Notifications",
+  REJECTED_POSTS: "Rejected / Ineligible",
+  TO_APPLY: "Applications to Apply",
+  UPCOMING_EXAM: "Upcoming Exams",
+  WAITING_FOR_RESULTS: "Results Awaited",
   DECLARED_RESULTS: "Declared Results",
 };
 

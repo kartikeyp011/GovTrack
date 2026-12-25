@@ -45,8 +45,14 @@ export function CategoryView({
   onRequestDelete,
 }: CategoryViewProps) {
   const [search, setSearch] = useState(initialSearch);
-  const [sortBy, setSortBy] = useState<SortKey>("updatedAt");
-  const [urgencyFilter, setUrgencyFilter] = useState<"all" | "urgent">("all");
+  const [searchOpen, setSearchOpen] = useState(Boolean(initialSearch));
+  const [sortBy, setSortBy] = useState<SortKey>(() =>
+    category === "TO_APPLY"
+      ? "closingDateExact"
+      : category === "UPCOMING_EXAM"
+      ? "examDateExact"
+      : "updatedAt"
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -55,11 +61,6 @@ export function CategoryView({
         if (!rec.isArchived) return false;
       } else {
         if (rec.isArchived || rec.category !== category) return false;
-      }
-
-      if (urgencyFilter === "urgent") {
-        const { urgency } = getDeadlineUrgency(rec.closingDateExact);
-        if (urgency !== "urgent" && urgency !== "warning") return false;
       }
 
       if (!q) return true;
@@ -95,7 +96,7 @@ export function CategoryView({
       }
       return b.updatedAt.localeCompare(a.updatedAt);
     });
-  }, [records, mode, category, search, sortBy, urgencyFilter]);
+  }, [records, mode, category, search, sortBy]);
 
   const title =
     mode === "archive"
@@ -103,6 +104,10 @@ export function CategoryView({
       : category
       ? CATEGORY_LABELS[category]
       : "Records";
+
+  const hasCompactHeader =
+    mode === "category" &&
+    (category === "TO_APPLY" || category === "UPCOMING_EXAM");
 
   return (
     <section className="border border-[#B8AEA0] bg-white p-4 sm:p-6">
@@ -114,65 +119,114 @@ export function CategoryView({
           </span>
         </div>
 
-        {mode === "category" && category && (
-          <button
-            type="button"
-            onClick={() => onAddNew(category)}
-            className="flex items-center gap-2 bg-[#242321] px-4 py-2.5 text-xs font-medium text-white hover:bg-black"
-          >
-            <Plus size={15} /> Add Record
-          </button>
-        )}
-      </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {hasCompactHeader && (
+            <>
+              {searchOpen ? (
+                <label className="flex h-10 w-56 items-center gap-2 border border-[#D1D5DB] bg-[#faf7f1] px-3 sm:w-64">
+                  <Search size={15} className="shrink-0 text-[#4B5563]" />
+                  <input
+                    autoFocus
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        setSearch("");
+                        setSearchOpen(false);
+                      }
+                    }}
+                    placeholder={`Search ${title.toLowerCase()}...`}
+                    className="min-w-0 flex-1 bg-transparent text-xs text-[#292725] outline-none placeholder:text-[#756c61]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch("");
+                      setSearchOpen(false);
+                    }}
+                    aria-label="Close search"
+                    className="text-[#4B5563] hover:text-black"
+                  >
+                    <X size={14} />
+                  </button>
+                </label>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(true)}
+                  aria-label={`Search ${title.toLowerCase()}`}
+                  title={`Search ${title.toLowerCase()}`}
+                  className="flex h-10 w-10 items-center justify-center border border-[#D1D5DB] bg-[#faf7f1] text-[#374151] transition hover:bg-[#f2ece3]"
+                >
+                  <Search size={16} />
+                </button>
+              )}
 
-      {/* Controls: Search, Filter, Sort */}
-      <div className="mt-4 flex flex-wrap items-center gap-2.5">
-        <label className="flex h-10 min-w-[220px] flex-1 items-center gap-2 border border-[#e3dcd2] bg-[#faf7f1] px-3">
-          <Search size={15} className="shrink-0 text-[#756c61]" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={`Search ${title.toLowerCase()}...`}
-            className="min-w-0 flex-1 bg-transparent text-xs text-[#292725] outline-none placeholder:text-[#827b73]"
-          />
-          {search && (
+              <select
+                aria-label="Sort records"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortKey)}
+                className="h-10 border border-[#D1D5DB] bg-[#faf7f1] px-3 text-xs text-[#292725]"
+              >
+                {category === "TO_APPLY" ? (
+                  <option value="closingDateExact">Sort: Closing date</option>
+                ) : (
+                  <option value="examDateExact">Sort: Exam date</option>
+                )}
+                <option value="institute">Sort: Institute (A–Z)</option>
+                <option value="updatedAt">Sort: Recently updated</option>
+              </select>
+            </>
+          )}
+
+          {mode === "category" && category && (
             <button
               type="button"
-              onClick={() => setSearch("")}
-              aria-label="Clear search"
-              className="text-[#827b73] hover:text-black"
+              onClick={() => onAddNew(category)}
+              className="flex h-10 items-center gap-2 bg-[#111827] px-4 text-xs font-medium text-white hover:bg-black"
             >
-              <X size={14} />
+              <Plus size={15} /> Add Record
             </button>
           )}
-        </label>
+        </div>
+      </div>
 
-        {mode === "category" && category === "TO_APPLY" && (
+      {/* Controls: Search, Sort (for other views) */}
+      {!hasCompactHeader && (
+        <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          <label className="flex h-10 min-w-[220px] flex-1 items-center gap-2 border border-[#e3dcd2] bg-[#faf7f1] px-3">
+            <Search size={15} className="shrink-0 text-[#756c61]" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={`Search ${title.toLowerCase()}...`}
+              className="min-w-0 flex-1 bg-transparent text-xs text-[#292725] outline-none placeholder:text-[#827b73]"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="text-[#827b73] hover:text-black"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </label>
+
           <select
-            aria-label="Filter by deadline urgency"
-            value={urgencyFilter}
-            onChange={(e) =>
-              setUrgencyFilter(e.target.value as "all" | "urgent")
-            }
+            aria-label="Sort records"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as SortKey)}
             className="h-10 border border-[#e3dcd2] bg-[#faf7f1] px-3 text-xs text-[#292725]"
           >
-            <option value="all">All deadlines</option>
-            <option value="urgent">Closing soon / overdue</option>
+            <option value="updatedAt">Sort: Recently updated</option>
+            <option value="institute">Sort: Institute (A–Z)</option>
+            <option value="closingDateExact">Sort: Closing date</option>
+            <option value="examDateExact">Sort: Exam date</option>
           </select>
-        )}
-
-        <select
-          aria-label="Sort records"
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value as SortKey)}
-          className="h-10 border border-[#e3dcd2] bg-[#faf7f1] px-3 text-xs text-[#292725]"
-        >
-          <option value="updatedAt">Sort: Recently updated</option>
-          <option value="institute">Sort: Institute (A–Z)</option>
-          <option value="closingDateExact">Sort: Closing date</option>
-          <option value="examDateExact">Sort: Exam date</option>
-        </select>
-      </div>
+        </div>
+      )}
 
       {/* Table / Empty / Loading */}
       {loading ? (
@@ -182,7 +236,7 @@ export function CategoryView({
       ) : filtered.length === 0 ? (
         <div className="mt-6 border border-dashed border-[#d7cbbd] bg-[#faf7f1] p-8 text-center">
           <p className="text-sm font-medium text-[#39352f]">
-            {search || urgencyFilter !== "all"
+            {search
               ? "No matching records found."
               : mode === "archive"
               ? "Your archive is empty."
@@ -209,7 +263,11 @@ export function CategoryView({
             <thead>
               <tr className="border-b border-[#e3dcd2] bg-[#f7f2ea] text-xs font-semibold uppercase tracking-wider text-[#665f56]">
                 <th className="px-3 py-3">Institute &amp; Post</th>
-                <th className="px-3 py-3">Notification / Pay</th>
+                <th className="px-3 py-3">
+                  {category === "TO_APPLY" || category === "UPCOMING_EXAM"
+                    ? "Pay Level"
+                    : "Notification / Pay"}
+                </th>
                 <th className="px-3 py-3">
                   {mode === "archive"
                     ? "Original Category"
@@ -232,8 +290,16 @@ export function CategoryView({
                     ? "Result"
                     : category === "WAITING_FOR_RESULTS"
                     ? "Next Stage"
+                    : category === "TO_APPLY" || category === "UPCOMING_EXAM"
+                    ? "Vacancies"
                     : "Vacancies / Fees"}
                 </th>
+                {(category === "TO_APPLY" || category === "UPCOMING_EXAM") && (
+                  <th className="px-3 py-3">Fees</th>
+                )}
+                {category === "UPCOMING_EXAM" && (
+                  <th className="px-3 py-3">Syllabus</th>
+                )}
                 <th className="w-12 px-3 py-3 text-right">Actions</th>
               </tr>
             </thead>
@@ -242,10 +308,10 @@ export function CategoryView({
                 const deadline = getDeadlineUrgency(rec.closingDateExact);
                 const badgeCls =
                   deadline.urgency === "urgent"
-                    ? "bg-[#FEE2E2] text-[#DC2626] font-semibold"
+                    ? "bg-[#DC2626] text-white font-semibold"
                     : deadline.urgency === "warning"
-                    ? "bg-[#FEF3C7] text-[#B45309] font-semibold"
-                    : "bg-[#F3F4F6] text-[#374151] font-medium";
+                    ? "bg-[#F59E0B] text-[#1F1600] font-semibold"
+                    : "bg-[#E5E7EB] text-[#1F2937] font-medium";
 
                 return (
                   <tr
@@ -270,11 +336,17 @@ export function CategoryView({
                     </td>
 
                     <td className="px-3 py-3 text-xs text-[#51483f]">
-                      <p>{rec.notificationNumber || "—"}</p>
-                      {rec.payLevel && (
-                        <p className="mt-0.5 text-xs text-[#827b73]">
-                          {rec.payLevel}
-                        </p>
+                      {category === "TO_APPLY" || category === "UPCOMING_EXAM" ? (
+                        <p>{rec.payLevel || "—"}</p>
+                      ) : (
+                        <>
+                          <p>{rec.notificationNumber || "—"}</p>
+                          {rec.payLevel && (
+                            <p className="mt-0.5 text-xs text-[#827b73]">
+                              {rec.payLevel}
+                            </p>
+                          )}
+                        </>
                       )}
                     </td>
 
@@ -344,17 +416,31 @@ export function CategoryView({
                         <p className="line-clamp-2">{rec.result || "—"}</p>
                       ) : category === "WAITING_FOR_RESULTS" ? (
                         <p className="line-clamp-2">{rec.nextStage || "—"}</p>
+                      ) : category === "TO_APPLY" || category === "UPCOMING_EXAM" ? (
+                        <p>{rec.vacancies || "—"}</p>
                       ) : (
                         <div>
                           <p>{rec.vacancies ? `${rec.vacancies} vac.` : "—"}</p>
                           {rec.fees && (
-                            <p className="mt-0.5 truncate text-[10px] text-[#827b73]">
+                            <p className="mt-0.5 truncate text-xs text-[#827b73]">
                               {rec.fees}
                             </p>
                           )}
                         </div>
                       )}
                     </td>
+
+                    {(category === "TO_APPLY" || category === "UPCOMING_EXAM") && (
+                      <td className="px-3 py-3 text-xs text-[#51483f]">
+                        {rec.fees === "0" ? "Free (₹0)" : rec.fees || "—"}
+                      </td>
+                    )}
+
+                    {category === "UPCOMING_EXAM" && (
+                      <td className="max-w-[260px] px-3 py-3 text-xs text-[#51483f]">
+                        <p className="line-clamp-2">{rec.syllabus || "—"}</p>
+                      </td>
+                    )}
 
                     <td className="px-3 py-3 text-right">
                       <RecordRowMenu
