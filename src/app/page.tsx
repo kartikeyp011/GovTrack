@@ -1261,9 +1261,11 @@ export default function Home() {
                                 </p>
                               </div>
                             </div>
-                            <p className="shrink-0 text-[26px] font-bold leading-none tracking-[-0.04em] text-[#111827]">
-                              {value}
-                            </p>
+                            <div className="shrink-0 border-l border-[#111827]/15 pl-4">
+                              <p className="text-3xl font-extrabold tabular-nums leading-none tracking-tight text-[#111827]">
+                                {value}
+                              </p>
+                            </div>
                           </div>
                         </div>
                       )
