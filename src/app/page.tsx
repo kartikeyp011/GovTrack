@@ -44,6 +44,7 @@ import {
 } from "@/lib/types";
 import { CategoryView } from "@/components/CategoryView";
 import { CalendarView } from "@/components/CalendarView";
+import { DashboardCalendar } from "@/components/DashboardCalendar";
 import { HistoryView } from "@/components/HistoryView";
 import { RecordFormModal } from "@/components/RecordFormModal";
 import { RecordDetailModal } from "@/components/RecordDetailModal";
@@ -1169,109 +1170,110 @@ export default function Home() {
                 onRequestDelete={setDeleteTarget}
               />
             ) : (
-              <div className="flex min-h-0 flex-1 flex-col gap-6">
-                {/* Row 1: 3 Summary Metric Cards */}
-                <div className="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {[
-                    {
-                      title: "Applications to Apply",
-                      target: "TO_APPLY" as NavKey,
-                      value: loading ? "…" : String(counts.byCategory.TO_APPLY),
-                      subtitleNode:
-                        counts.overdue > 0 ? (
-                          <>
-                            <span className="font-medium text-[#DC2626]">
-                              {counts.overdue} overdue
-                            </span>
-                            {" · "}
+              <div className="flex min-h-0 flex-1 flex-col gap-4">
+                {/* Row 1: Stacked 3 KPI Cards (Left) + Sleek Calendar (Right) */}
+                <div className="grid shrink-0 grid-cols-1 gap-4 lg:grid-cols-2">
+                  <div className="flex flex-col gap-2.5">
+                    {[
+                      {
+                        title: "Applications to Apply",
+                        target: "TO_APPLY" as NavKey,
+                        value: loading ? "…" : String(counts.byCategory.TO_APPLY),
+                        subtitleNode:
+                          counts.overdue > 0 ? (
+                            <>
+                              <span className="font-medium text-[#DC2626]">
+                                {counts.overdue} overdue
+                              </span>
+                              {" · "}
+                              <span>{counts.closingSoon} closing soon</span>
+                            </>
+                          ) : (
                             <span>{counts.closingSoon} closing soon</span>
-                          </>
-                        ) : (
-                          <span>{counts.closingSoon} closing soon</span>
+                          ),
+                        color: "pink",
+                        iconBoxCls: "bg-[#e11d48] text-white",
+                        icon: BriefcaseBusiness,
+                      },
+                      {
+                        title: "Upcoming Exams",
+                        target: "UPCOMING_EXAM" as NavKey,
+                        value: loading
+                          ? "…"
+                          : String(counts.byCategory.UPCOMING_EXAM),
+                        subtitleNode: <span>Exams on your tracker</span>,
+                        color: "yellow",
+                        iconBoxCls: "bg-[#d97706] text-white",
+                        icon: CalendarDays,
+                      },
+                      {
+                        title: "Results Awaited",
+                        target: "WAITING_FOR_RESULTS" as NavKey,
+                        value: loading
+                          ? "…"
+                          : String(counts.byCategory.WAITING_FOR_RESULTS),
+                        subtitleNode: (
+                          <span>{counts.totalActive} total active records</span>
                         ),
-                      color: "pink",
-                      iconBoxCls: "bg-[#e11d48] text-white",
-                      icon: BriefcaseBusiness,
-                    },
-                    {
-                      title: "Upcoming Exams",
-                      target: "UPCOMING_EXAM" as NavKey,
-                      value: loading
-                        ? "…"
-                        : String(counts.byCategory.UPCOMING_EXAM),
-                      subtitleNode: <span>Exams on your tracker</span>,
-                      color: "yellow",
-                      iconBoxCls: "bg-[#d97706] text-white",
-                      icon: CalendarDays,
-                    },
-                    {
-                      title: "Results Awaited",
-                      target: "WAITING_FOR_RESULTS" as NavKey,
-                      value: loading
-                        ? "…"
-                        : String(counts.byCategory.WAITING_FOR_RESULTS),
-                      subtitleNode: (
-                        <span>{counts.totalActive} total active records</span>
-                      ),
-                      color: "purple",
-                      iconBoxCls: "bg-[#6d28d9] text-white",
-                      icon: FileClock,
-                    },
-                  ].map(
-                    ({
-                      title,
-                      target,
-                      value,
-                      subtitleNode,
-                      color,
-                      iconBoxCls,
-                      icon: Icon,
-                    }) => (
-                      <div
-                        key={title}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => setActive(target)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            setActive(target);
-                          }
-                        }}
-                        aria-label={`Open ${title}`}
-                        className={`group cursor-pointer rounded-2xl p-2 transition hover:-translate-y-0.5 hover:shadow-md focus:outline-2 focus:outline-[#111827] ${cardFrameTones[color]}`}
-                      >
-                        <div className="flex items-center px-2 pb-1 pt-0.5">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`h-3 w-[4px] rounded-full ${tones[color]}`}
-                            />
-                            <h2 className="text-xs font-medium text-[#374151]">
-                              {title}
-                            </h2>
-                          </div>
-                        </div>
-
+                        color: "purple",
+                        iconBoxCls: "bg-[#6d28d9] text-white",
+                        icon: FileClock,
+                      },
+                    ].map(
+                      ({
+                        title,
+                        target,
+                        value,
+                        subtitleNode,
+                        color,
+                        iconBoxCls,
+                        icon: Icon,
+                      }) => (
                         <div
-                          className={`govtrack-pastel-surface rounded-xl p-3 ${tones[color]}`}
+                          key={title}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => setActive(target)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              setActive(target);
+                            }
+                          }}
+                          aria-label={`Open ${title}`}
+                          className={`group flex flex-1 cursor-pointer rounded-2xl p-1.5 transition hover:-translate-y-0.5 hover:shadow-md focus:outline-2 focus:outline-[#111827] ${cardFrameTones[color]}`}
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-[28px] font-semibold leading-none tracking-[-0.06em] text-[#111827]">
+                          <div
+                            className={`govtrack-pastel-surface flex flex-1 items-center justify-between gap-3 rounded-xl px-4 py-2.5 ${tones[color]}`}
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <span
+                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${iconBoxCls}`}
+                              >
+                                <Icon size={17} />
+                              </span>
+                              <div className="min-w-0">
+                                <h2 className="truncate text-sm font-semibold text-[#111827]">
+                                  {title}
+                                </h2>
+                                <p className="truncate text-xs text-[#374151]">
+                                  {subtitleNode}
+                                </p>
+                              </div>
+                            </div>
+                            <p className="shrink-0 text-[26px] font-bold leading-none tracking-[-0.04em] text-[#111827]">
                               {value}
                             </p>
-                            <span
-                              className={`flex h-8 w-8 items-center justify-center rounded-lg ${iconBoxCls}`}
-                            >
-                              <Icon size={16} />
-                            </span>
                           </div>
-                          <p className="mt-1.5 text-xs text-[#374151]">
-                            {subtitleNode}
-                          </p>
                         </div>
-                      </div>
-                    )
-                  )}
+                      )
+                    )}
+                  </div>
+
+                  <DashboardCalendar
+                    records={activeRecords}
+                    onSelectRecord={setDetailRecord}
+                  />
                 </div>
 
                 {/* Row 2: 2 Equal Side-by-Side Panels filling remaining viewport height */}
