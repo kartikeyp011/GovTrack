@@ -44,9 +44,14 @@ body {
 }
 
 
-/* Remove rounded corners throughout the Recruitment Tracker */
-* {
-  border-radius: 0 !important;
+/* Keep tables crisp while allowing friendly rounded corners on cards and controls */
+table,
+thead,
+tbody,
+tr,
+th,
+td {
+  border-radius: 0;
 }
 
 /* Full dark mode support when .govtrack-dark is active */
