@@ -7,6 +7,7 @@ import {
   Clock,
   ExternalLink,
   KeyRound,
+  Pencil,
   Plus,
   Search,
   User,
@@ -21,7 +22,6 @@ import {
   type RecordCategory,
   type RecordDTO,
 } from "@/lib/types";
-import { RecordRowMenu } from "@/components/RecordRowMenu";
 import type { QuickCredentialField } from "@/components/QuickCredentialsModal";
 
 interface CategoryViewProps {
@@ -54,10 +54,6 @@ export function CategoryView({
   onAddNew,
   onSelectRecord,
   onEdit,
-  onMove,
-  onArchive,
-  onRestore,
-  onRequestDelete,
   onQuickEditCredentials,
 }: CategoryViewProps) {
   const [search, setSearch] = useState(initialSearch);
@@ -75,12 +71,6 @@ export function CategoryView({
       // Clipboard API unavailable
     }
   }
-
-  const showQuickAccess =
-    mode === "category" &&
-    (category === "UPCOMING_EXAM" ||
-      category === "WAITING_FOR_RESULTS" ||
-      category === "DECLARED_RESULTS");
   const [sortBy, setSortBy] = useState<SortKey>(() =>
     category === "TO_APPLY"
       ? "closingDateExact"
@@ -479,121 +469,116 @@ export function CategoryView({
 
                     <td className="px-3 py-3 text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        {showQuickAccess && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (rec.userId) {
-                                  void handleCopy(`${rec.id}:userId`, rec.userId);
-                                } else {
-                                  onQuickEditCredentials?.(rec, "userId");
-                                }
-                              }}
-                              aria-label={
-                                rec.userId
-                                  ? `Copy User ID: ${rec.userId}`
-                                  : "Add User ID"
-                              }
-                              title={
-                                rec.userId
-                                  ? `Copy User ID: ${rec.userId}`
-                                  : "Click to add User ID"
-                              }
-                              className={`flex h-8 w-8 items-center justify-center border transition ${
-                                copiedKey === `${rec.id}:userId`
-                                  ? "border-[#16a34a] bg-[#22c55e] text-white"
-                                  : rec.userId
-                                  ? "border-[#0d9488] bg-[#14b8a6] text-white hover:bg-[#0d9488]"
-                                  : "cursor-pointer border-[#e5e7eb] bg-[#f3f4f6] text-[#9ca3af] opacity-55 hover:border-[#d1d5db] hover:opacity-90"
-                              }`}
-                            >
-                              {copiedKey === `${rec.id}:userId` ? (
-                                <Check size={15} />
-                              ) : (
-                                <User size={15} />
-                              )}
-                            </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (rec.userId) {
+                              void handleCopy(`${rec.id}:userId`, rec.userId);
+                            } else {
+                              onQuickEditCredentials?.(rec, "userId");
+                            }
+                          }}
+                          aria-label={
+                            rec.userId
+                              ? `Copy User ID: ${rec.userId}`
+                              : "Add User ID"
+                          }
+                          title={
+                            rec.userId
+                              ? `Copy User ID: ${rec.userId}`
+                              : "Click to add User ID"
+                          }
+                          className={`flex h-8 w-8 items-center justify-center border transition ${
+                            copiedKey === `${rec.id}:userId`
+                              ? "border-[#16a34a] bg-[#22c55e] text-white"
+                              : rec.userId
+                              ? "border-[#0d9488] bg-[#14b8a6] text-white hover:bg-[#0d9488]"
+                              : "cursor-pointer border-[#e5e7eb] bg-[#f3f4f6] text-[#9ca3af] opacity-55 hover:border-[#d1d5db] hover:opacity-90"
+                          }`}
+                        >
+                          {copiedKey === `${rec.id}:userId` ? (
+                            <Check size={15} />
+                          ) : (
+                            <User size={15} />
+                          )}
+                        </button>
 
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (rec.password) {
-                                  void handleCopy(
-                                    `${rec.id}:password`,
-                                    rec.password
-                                  );
-                                } else {
-                                  onQuickEditCredentials?.(rec, "password");
-                                }
-                              }}
-                              aria-label={
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (rec.password) {
+                              void handleCopy(
+                                `${rec.id}:password`,
                                 rec.password
-                                  ? "Copy Password"
-                                  : "Add Password"
-                              }
-                              title={
-                                rec.password
-                                  ? "Copy Password"
-                                  : "Click to add Password"
-                              }
-                              className={`flex h-8 w-8 items-center justify-center border transition ${
-                                copiedKey === `${rec.id}:password`
-                                  ? "border-[#16a34a] bg-[#22c55e] text-white"
-                                  : rec.password
-                                  ? "border-[#7c3aed] bg-[#8b5cf6] text-white hover:bg-[#7c3aed]"
-                                  : "cursor-pointer border-[#e5e7eb] bg-[#f3f4f6] text-[#9ca3af] opacity-55 hover:border-[#d1d5db] hover:opacity-90"
-                              }`}
-                            >
-                              {copiedKey === `${rec.id}:password` ? (
-                                <Check size={15} />
-                              ) : (
-                                <KeyRound size={15} />
-                              )}
-                            </button>
+                              );
+                            } else {
+                              onQuickEditCredentials?.(rec, "password");
+                            }
+                          }}
+                          aria-label={
+                            rec.password ? "Copy Password" : "Add Password"
+                          }
+                          title={
+                            rec.password
+                              ? "Copy Password"
+                              : "Click to add Password"
+                          }
+                          className={`flex h-8 w-8 items-center justify-center border transition ${
+                            copiedKey === `${rec.id}:password`
+                              ? "border-[#16a34a] bg-[#22c55e] text-white"
+                              : rec.password
+                              ? "border-[#7c3aed] bg-[#8b5cf6] text-white hover:bg-[#7c3aed]"
+                              : "cursor-pointer border-[#e5e7eb] bg-[#f3f4f6] text-[#9ca3af] opacity-55 hover:border-[#d1d5db] hover:opacity-90"
+                          }`}
+                        >
+                          {copiedKey === `${rec.id}:password` ? (
+                            <Check size={15} />
+                          ) : (
+                            <KeyRound size={15} />
+                          )}
+                        </button>
 
-                            {rec.applicationUrl ? (
-                              <a
-                                href={rec.applicationUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={(e) => e.stopPropagation()}
-                                aria-label="Open Application Portal"
-                                title="Open Application Portal"
-                                className="flex h-8 w-8 items-center justify-center border border-[#2563eb] bg-[#3b82f6] text-white transition hover:bg-[#2563eb]"
-                              >
-                                <ExternalLink size={15} />
-                              </a>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onQuickEditCredentials?.(
-                                    rec,
-                                    "applicationUrl"
-                                  );
-                                }}
-                                aria-label="Add Application link"
-                                title="Click to add Application link"
-                                className="flex h-8 w-8 cursor-pointer items-center justify-center border border-[#e5e7eb] bg-[#f3f4f6] text-[#9ca3af] opacity-55 transition hover:border-[#d1d5db] hover:opacity-90"
-                              >
-                                <ExternalLink size={15} />
-                              </button>
-                            )}
-                          </>
+                        {rec.applicationUrl ? (
+                          <a
+                            href={rec.applicationUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            aria-label="Open Application Portal"
+                            title="Open Application Portal"
+                            className="flex h-8 w-8 items-center justify-center border border-[#2563eb] bg-[#3b82f6] text-white transition hover:bg-[#2563eb]"
+                          >
+                            <ExternalLink size={15} />
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onQuickEditCredentials?.(rec, "applicationUrl");
+                            }}
+                            aria-label="Add Application link"
+                            title="Click to add Application link"
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center border border-[#e5e7eb] bg-[#f3f4f6] text-[#9ca3af] opacity-55 transition hover:border-[#d1d5db] hover:opacity-90"
+                          >
+                            <ExternalLink size={15} />
+                          </button>
                         )}
 
-                        <RecordRowMenu
-                          record={rec}
-                          onEdit={onEdit}
-                          onMove={onMove}
-                          onArchive={onArchive}
-                          onRestore={onRestore}
-                          onRequestDelete={onRequestDelete}
-                        />
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEdit(rec);
+                          }}
+                          aria-label="Edit record"
+                          title="Edit record"
+                          className="flex h-8 w-8 items-center justify-center border border-[#d7cbbd] bg-[#faf7f1] text-[#374151] transition hover:bg-[#f2ece3] hover:text-[#111827]"
+                        >
+                          <Pencil size={15} />
+                        </button>
                       </div>
                     </td>
                   </tr>
