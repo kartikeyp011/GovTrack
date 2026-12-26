@@ -81,7 +81,7 @@ const navigation: Array<{
 
 const tones: Record<string, string> = {
   pink: "bg-[#ff8fa3]",
-  yellow: "bg-[#fcd34d]",
+  yellow: "bg-[#fde047]",
   purple: "bg-[#a78bfa]",
   blue: "bg-[#60a5fa]",
   mint: "bg-[#34d399]",
@@ -89,8 +89,9 @@ const tones: Record<string, string> = {
 
 const cardFrameTones: Record<string, string> = {
   pink: "bg-[#ffe4e6]",
-  yellow: "bg-[#fef3c7]",
+  yellow: "bg-[#fef9c3]",
   purple: "bg-[#ede9fe]",
+  blue: "bg-[#dbeafe]",
 };
 
 function SectionTitle({
@@ -393,6 +394,46 @@ export default function Home() {
     } catch {
       setBanner({ tone: "error", text: "Network error while restoring record." });
     }
+  }
+
+  async function revertHistoryById(
+    recordId: string,
+    historyId: string,
+    recordLabel: string
+  ) {
+    try {
+      const res = await fetch(`/api/records/${recordId}/revert`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ historyId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBanner({
+          tone: "error",
+          text: data.error ?? "Failed to revert change.",
+        });
+        return;
+      }
+      if (data.record && detailRecord?.id === recordId) {
+        setDetailRecord(data.record as RecordDTO);
+      }
+      setBanner({
+        tone: "success",
+        text: `Reverted change on "${recordLabel}".`,
+      });
+      await loadAllData();
+    } catch {
+      setBanner({ tone: "error", text: "Network error while reverting change." });
+    }
+  }
+
+  async function handleRevertHistory(record: RecordDTO, historyId: string) {
+    await revertHistoryById(
+      record.id,
+      historyId,
+      `${record.institute} — ${record.post}`
+    );
   }
 
   async function handleRetryExcelSync() {
@@ -792,15 +833,15 @@ export default function Home() {
                       title={`Open ${nextMilestone.record.institute} — ${nextMilestone.record.post}`}
                       className={`mt-1.5 inline-flex items-center gap-2 rounded-full border px-3 py-0.5 text-xs font-semibold transition hover:opacity-90 ${
                         nextMilestone.kind === "apply"
-                          ? "border-[#fda4af] bg-[#ffe4e6] text-[#be123c]"
-                          : "border-[#c4b5fd] bg-[#ede9fe] text-[#6d28d9]"
+                          ? "border-[#eab308] bg-[#fef9c3] text-[#854d0e]"
+                          : "border-[#93c5fd] bg-[#dbeafe] text-[#1e40af]"
                       }`}
                     >
                       <span
                         className={`h-2 w-2 animate-pulse rounded-full ${
                           nextMilestone.kind === "apply"
-                            ? "bg-[#e11d48]"
-                            : "bg-[#7c3aed]"
+                            ? "bg-[#facc15]"
+                            : "bg-[#2563eb]"
                         }`}
                       />
                       {nextMilestone.text}
@@ -877,7 +918,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => openAddModal(defaultAddCategory)}
-                  className="flex h-10 shrink-0 items-center gap-2 rounded-xl bg-[#4f46e5] px-4 text-xs font-medium text-white transition hover:bg-[#4338ca]"
+                  className="flex h-10 shrink-0 items-center gap-2 rounded-xl bg-[#111827] px-4 text-xs font-medium text-white transition hover:bg-[#1f2937]"
                 >
                   <Plus size={15} /> Add Record
                 </button>
@@ -890,7 +931,7 @@ export default function Home() {
                     aria-label={`Sync Recruitment_Tracker.xlsx (${formatRelativeSyncTime(
                       excelStatus.lastSyncedAt
                     )})`}
-                    className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-[#D1D5DB] bg-[#fef3c7] px-3 text-xs font-medium text-[#92400e] transition hover:bg-[#fde68a] disabled:opacity-60"
+                    className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-[#D1D5DB] bg-[#f2ece3] px-3 text-xs font-medium text-[#111827] transition hover:bg-[#e7dfd3] disabled:opacity-60"
                   >
                     <RefreshCw
                       size={14}
@@ -1138,7 +1179,11 @@ export default function Home() {
                 onSelectRecord={setDetailRecord}
               />
             ) : active === "HISTORY" ? (
-              <HistoryView history={historyItems} loading={loading} />
+              <HistoryView
+                history={historyItems}
+                loading={loading}
+                onRevert={revertHistoryById}
+              />
             ) : active === "ARCHIVE" ? (
               <CategoryView
                 mode="archive"
@@ -1191,8 +1236,9 @@ export default function Home() {
                           ) : (
                             <span>{counts.closingSoon} closing soon</span>
                           ),
-                        color: "pink",
-                        iconBoxCls: "bg-[#e11d48] text-white",
+                        color: "yellow",
+                        iconBoxCls:
+                          "border border-[#ca8a04]/50 bg-[#facc15] text-[#111827]",
                         icon: BriefcaseBusiness,
                       },
                       {
@@ -1202,8 +1248,8 @@ export default function Home() {
                           ? "…"
                           : String(counts.byCategory.UPCOMING_EXAM),
                         subtitleNode: <span>Exams on your tracker</span>,
-                        color: "yellow",
-                        iconBoxCls: "bg-[#d97706] text-white",
+                        color: "blue",
+                        iconBoxCls: "bg-[#2563eb] text-white",
                         icon: CalendarDays,
                       },
                       {
@@ -1285,7 +1331,7 @@ export default function Home() {
                     <SectionTitle
                       title="Applications to Apply"
                       subtitle="Closing within 7 days or overdue."
-                      accentClass="bg-[#f43f5e]"
+                      accentClass="bg-[#eab308]"
                       actionLabel="View all"
                       onAction={() => setActive("TO_APPLY")}
                     />
@@ -1318,12 +1364,6 @@ export default function Home() {
                               : deadline.urgency === "warning"
                               ? "govtrack-badge-warning bg-[#f59e0b] text-white"
                               : "govtrack-badge-normal bg-[#10b981] text-white";
-                          const railColor =
-                            deadline.urgency === "urgent"
-                              ? "bg-[#ef4444]"
-                              : deadline.urgency === "warning"
-                              ? "bg-[#f59e0b]"
-                              : "bg-[#10b981]";
                           const feeText =
                             item.fees === "0"
                               ? "Free (₹0)"
@@ -1344,14 +1384,12 @@ export default function Home() {
                                   setDetailRecord(item);
                                 }
                               }}
-                              className="group flex cursor-pointer flex-col gap-2.5 rounded-xl bg-[#fff1f2] p-3 transition hover:-translate-y-0.5 hover:bg-[#ffe4e6] hover:shadow-sm focus:outline-2 focus:outline-[#111827] md:flex-row md:items-center md:justify-between"
+                              className="group flex cursor-pointer flex-col gap-2.5 rounded-xl bg-[#fefce8] p-3 transition hover:-translate-y-0.5 hover:bg-[#fef9c3] hover:shadow-sm focus:outline-2 focus:outline-[#111827] md:flex-row md:items-center md:justify-between"
                             >
                               {/* Top row on mobile / Left on desktop */}
                               <div className="flex min-w-0 flex-1 items-center gap-3">
-                                <span
-                                  className={`h-8 w-1 shrink-0 rounded-full ${railColor}`}
-                                />
-                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f43f5e] text-white">
+                                <span className="h-8 w-1 shrink-0 rounded-full bg-[#eab308]" />
+                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#fde047] text-[#111827]">
                                   <Building2 size={16} />
                                 </span>
                                 <div className="min-w-0">
@@ -1418,7 +1456,7 @@ export default function Home() {
                     <SectionTitle
                       title="Upcoming Exams"
                       subtitle="Exams within 7 days."
-                      accentClass="bg-[#8b5cf6]"
+                      accentClass="bg-[#3b82f6]"
                       actionLabel="View all"
                       onAction={() => setActive("UPCOMING_EXAM")}
                     />
@@ -1456,15 +1494,8 @@ export default function Home() {
                             : countdown.urgency === "urgent"
                             ? "govtrack-badge-urgent bg-[#ef4444] text-white"
                             : countdown.urgency === "warning"
-                            ? "govtrack-badge-warning bg-[#f59e0b] text-white"
+                            ? "govtrack-badge-warning bg-[#2563eb] text-white"
                             : "govtrack-badge-normal bg-[#0ea5e9] text-white";
-                          const examRailColor = passed
-                            ? "bg-[#94a3b8]"
-                            : countdown.urgency === "urgent"
-                            ? "bg-[#ef4444]"
-                            : countdown.urgency === "warning"
-                            ? "bg-[#f59e0b]"
-                            : "bg-[#0ea5e9]";
                           const formattedDuration = formatExamDuration(
                             exam.duration
                           );
@@ -1488,13 +1519,11 @@ export default function Home() {
                                   setDetailRecord(exam);
                                 }
                               }}
-                              className="group flex cursor-pointer flex-col gap-2.5 rounded-xl bg-[#f5f3ff] p-3 transition hover:-translate-y-0.5 hover:bg-[#ede9fe] hover:shadow-sm focus:outline-2 focus:outline-[#111827] md:flex-row md:items-center md:justify-between"
+                              className="group flex cursor-pointer flex-col gap-2.5 rounded-xl bg-[#eff6ff] p-3 transition hover:-translate-y-0.5 hover:bg-[#dbeafe] hover:shadow-sm focus:outline-2 focus:outline-[#111827] md:flex-row md:items-center md:justify-between"
                             >
                               <div className="flex min-w-0 flex-1 items-center gap-3">
-                                <span
-                                  className={`h-8 w-1 shrink-0 rounded-full ${examRailColor}`}
-                                />
-                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#8b5cf6] text-white">
+                                <span className="h-8 w-1 shrink-0 rounded-full bg-[#3b82f6]" />
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#2563eb] text-white">
                                   <GraduationCap size={17} />
                                 </div>
                                 <div className="min-w-0">
@@ -1575,6 +1604,7 @@ export default function Home() {
         onArchive={handleArchiveRecord}
         onRestore={handleRestoreRecord}
         onRequestDelete={setDeleteTarget}
+        onRevert={handleRevertHistory}
       />
 
       <ConfirmDialog

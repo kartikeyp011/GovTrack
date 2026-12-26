@@ -163,11 +163,11 @@ export function CalendarView({ records, onSelectRecord }: CalendarViewProps) {
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-3 text-xs text-[#4B5563]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#e11d48]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#eab308]" />
               Closing Date
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#7c3aed]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#3b82f6]" />
               Exam Date
             </span>
           </div>
@@ -233,7 +233,7 @@ export function CalendarView({ records, onSelectRecord }: CalendarViewProps) {
               key={iso}
               className={`min-h-[92px] rounded-xl border p-2 transition ${
                 isToday
-                  ? "border-[#4f46e5] bg-[#eef2ff]/60"
+                  ? "border-[#111827] bg-[#f8fafc]"
                   : "border-[#eee8df] bg-[#fcfaf7]"
               }`}
             >
@@ -241,7 +241,7 @@ export function CalendarView({ records, onSelectRecord }: CalendarViewProps) {
                 <span
                   className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
                     isToday
-                      ? "bg-[#4f46e5] text-white"
+                      ? "bg-[#111827] text-white"
                       : "text-[#374151]"
                   }`}
                 >
@@ -253,10 +253,10 @@ export function CalendarView({ records, onSelectRecord }: CalendarViewProps) {
                 {dayEvents.map((ev) => {
                   const pillCls =
                     ev.kind === "apply"
-                      ? "bg-[#ffe4e6] text-[#be123c] hover:bg-[#fecdd3]"
+                      ? "bg-[#fef08a] text-[#713f12] hover:bg-[#fde047]"
                       : ev.kind === "exam"
-                      ? "bg-[#ede9fe] text-[#6d28d9] hover:bg-[#ddd6fe]"
-                      : "bg-[#fef3c7] text-[#92400e] hover:bg-[#fde68a]";
+                      ? "bg-[#dbeafe] text-[#1e40af] hover:bg-[#bfdbfe]"
+                      : "bg-[#ede9fe] text-[#6d28d9] hover:bg-[#ddd6fe]";
                   return (
                     <button
                       key={ev.id}

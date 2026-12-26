@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import {
   Archive,
   ArrowRight,
+  ChevronDown,
+  ChevronRight,
   ExternalLink,
   History,
   Pencil,
@@ -15,6 +17,7 @@ import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
   formatDisplayDate,
+  getDeadlineUrgency,
   type ChangeHistoryDTO,
   type RecordCategory,
   type RecordDTO,
@@ -28,6 +31,7 @@ interface RecordDetailModalProps {
   onArchive: (record: RecordDTO) => void;
   onRestore: (record: RecordDTO) => void;
   onRequestDelete: (record: RecordDTO) => void;
+  onRevert?: (record: RecordDTO, historyId: string) => Promise<void> | void;
 }
 
 export function RecordDetailModal({
@@ -38,11 +42,16 @@ export function RecordDetailModal({
   onArchive,
   onRestore,
   onRequestDelete,
+  onRevert,
 }: RecordDetailModalProps) {
   const [loadedHistory, setLoadedHistory] = useState<{
     recordId: string;
     items: ChangeHistoryDTO[];
   } | null>(null);
+  const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(
+    null
+  );
+  const [revertingId, setRevertingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!record) return;
@@ -81,12 +90,47 @@ export function RecordDetailModal({
 
   const loadingHistory = loadedHistory?.recordId !== record.id;
   const history = loadedHistory?.recordId === record.id ? loadedHistory.items : [];
+  const historyOpen = expandedHistoryId === record.id;
 
-  const fields: Array<{ label: string; value: string | null; multiline?: boolean }> = [
+  const categoryBadgeCls =
+    record.category === "TO_APPLY"
+      ? "border border-[#eab308] bg-[#fef08a] text-[#111827]"
+      : record.category === "UPCOMING_EXAM"
+      ? "border border-[#93c5fd] bg-[#dbeafe] text-[#1e40af]"
+      : record.category === "WAITING_FOR_RESULTS"
+      ? "border border-[#c4b5fd] bg-[#ede9fe] text-[#6d28d9]"
+      : "border border-[#d1d5db] bg-[#f3f4f6] text-[#111827]";
+
+  const urgencyInfo =
+    record.category === "TO_APPLY" && record.closingDateExact
+      ? getDeadlineUrgency(record.closingDateExact)
+      : record.category === "UPCOMING_EXAM" && record.examDateExact
+      ? getDeadlineUrgency(record.examDateExact)
+      : null;
+
+  const urgencyBadgeCls =
+    urgencyInfo?.urgency === "urgent"
+      ? "bg-[#ef4444] text-white"
+      : urgencyInfo?.urgency === "warning"
+      ? record.category === "UPCOMING_EXAM"
+        ? "bg-[#2563eb] text-white"
+        : "bg-[#f59e0b] text-white"
+      : "bg-[#e5e7eb] text-[#374151]";
+
+  const metricTiles: Array<{ label: string; value: string }> = [
+    { label: "Pay Level", value: record.payLevel?.trim() || "—" },
+    { label: "Vacancies", value: record.vacancies?.trim() || "—" },
+    {
+      label: "Fees",
+      value:
+        record.fees === "0"
+          ? "Free (₹0)"
+          : record.fees?.trim() || "—",
+    },
+  ];
+
+  const scheduleFields: Array<{ label: string; value: string | null }> = [
     { label: "Notification Number", value: record.notificationNumber },
-    { label: "Pay Level", value: record.payLevel },
-    { label: "Vacancies", value: record.vacancies },
-    { label: "Fees", value: record.fees },
     {
       label: "Expected Date / Timeline",
       value: formatDisplayDate(record.expectedDateExact, record.expectedDateText) || null,
@@ -109,13 +153,14 @@ export function RecordDetailModal({
       label: "Result Date",
       value: formatDisplayDate(record.resultDateExact, record.resultDateText) || null,
     },
-    { label: "Result", value: record.result, multiline: true },
-    { label: "Rejection Reason", value: record.rejectionReason, multiline: true },
-    { label: "Syllabus", value: record.syllabus, multiline: true },
-    { label: "Notes", value: record.notes, multiline: true },
-  ];
+  ].filter((f) => f.value && f.value.trim().length > 0);
 
-  const populatedFields = fields.filter((f) => f.value && f.value.trim().length > 0);
+  const multilineFields: Array<{ label: string; value: string | null }> = [
+    { label: "Result", value: record.result },
+    { label: "Rejection Reason", value: record.rejectionReason },
+    { label: "Syllabus", value: record.syllabus },
+    { label: "Notes", value: record.notes },
+  ].filter((f) => f.value && f.value.trim().length > 0);
 
   return (
     <div
@@ -127,173 +172,342 @@ export function RecordDetailModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[92vh] w-full max-w-2xl flex-col border border-[#d7cbbd] bg-[#fcfaf7] text-[#292725] shadow-xl">
-        <div className="flex items-start justify-between gap-3 border-b border-[#e9dfd2] bg-[#f2ece3] px-5 py-4">
-          <div>
+      <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#e5ddd2] bg-[#fcfaf7] text-[#111827] shadow-2xl">
+        {/* Header */}
+        <div className="border-b border-[#e9dfd2] bg-[#f7f2ea] px-5 py-4">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="bg-[#242321] px-2 py-0.5 text-[10px] font-medium text-white">
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${categoryBadgeCls}`}
+              >
                 {CATEGORY_LABELS[record.category]}
               </span>
+              {urgencyInfo && (
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${urgencyBadgeCls}`}
+                >
+                  {record.category === "UPCOMING_EXAM"
+                    ? urgencyInfo.label === "Closes today"
+                      ? "Exam today"
+                      : urgencyInfo.label.replace("Due in ", "In ")
+                    : urgencyInfo.label}
+                </span>
+              )}
               {record.isArchived && (
-                <span className="bg-[#f4c7c6] px-2 py-0.5 text-[10px] font-medium text-[#7a2320]">
+                <span className="rounded-full bg-[#fee2e2] px-2.5 py-0.5 text-[11px] font-semibold text-[#b91c1c]">
                   Archived
                 </span>
               )}
-              <span className="text-[10px] text-[#756c61]">ID: {record.id}</span>
             </div>
-            <h2 id="detail-modal-title" className="mt-2 text-lg font-semibold">
-              {record.institute}
-            </h2>
-            <p className="text-xs text-[#51483f]">{record.post}</p>
-          </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close details"
-            className="p-1 text-[#756c61] hover:text-black"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="flex-1 space-y-5 overflow-y-auto p-5">
-          {/* Quick Actions Bar */}
-          <div className="flex flex-wrap items-center gap-2 border border-[#e9dfd2] bg-white p-3">
             <button
               type="button"
-              onClick={() => {
-                onClose();
-                onEdit(record);
-              }}
-              className="flex items-center gap-1.5 bg-[#242321] px-3 py-1.5 text-xs font-medium text-white hover:bg-black"
+              onClick={onClose}
+              aria-label="Close details"
+              className="rounded-lg p-1 text-[#6b7280] transition hover:bg-[#e9dfd2] hover:text-[#111827]"
             >
-              <Pencil size={13} /> Edit
+              <X size={18} />
             </button>
+          </div>
 
-            {!record.isArchived ? (
-              <>
-                {record.category === "TO_APPLY" && (
-                  <button
-                    type="button"
-                    onClick={() => onMove(record, "UPCOMING_EXAM")}
-                    className="flex items-center gap-1.5 bg-[#f8e2b9] px-3 py-1.5 text-xs font-medium text-[#6b4810] hover:opacity-90"
-                  >
-                    Applied <ArrowRight size={13} /> Upcoming Exam
-                  </button>
-                )}
+          {/* Institute + Post on same row, Archive & Delete icons on right end */}
+          <div className="mt-2.5 flex items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <h2
+                id="detail-modal-title"
+                className="text-xl font-bold tracking-tight text-[#111827]"
+              >
+                {record.institute}
+              </h2>
+              <span className="text-sm font-medium text-[#4b5563]">
+                {record.post}
+              </span>
+            </div>
 
-                {record.category === "UPCOMING_EXAM" && (
-                  <button
-                    type="button"
-                    onClick={() => onMove(record, "WAITING_FOR_RESULTS")}
-                    className="flex items-center gap-1.5 bg-[#d8d1fa] px-3 py-1.5 text-xs font-medium text-[#352a6b] hover:opacity-90"
-                  >
-                    Move <ArrowRight size={13} /> Waiting for Results
-                  </button>
-                )}
-
-                <select
-                  aria-label="Move to category"
-                  value={record.category}
-                  onChange={(e) => {
-                    const target = e.target.value as RecordCategory;
-                    if (target !== record.category) {
-                      onMove(record, target);
-                    }
-                  }}
-                  className="border border-[#d7cbbd] bg-[#f2ece3] px-2.5 py-1.5 text-xs text-[#292725]"
-                >
-                  {CATEGORY_ORDER.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat === record.category
-                        ? `Category: ${CATEGORY_LABELS[cat]}`
-                        : `Move to ${CATEGORY_LABELS[cat]}`}
-                    </option>
-                  ))}
-                </select>
-
+            <div className="flex shrink-0 items-center gap-1.5">
+              {!record.isArchived ? (
                 <button
                   type="button"
                   onClick={() => onArchive(record)}
-                  className="flex items-center gap-1.5 border border-[#d7cbbd] bg-[#f2ece3] px-3 py-1.5 text-xs text-[#292725] hover:bg-[#e8dfd2]"
+                  title="Archive record"
+                  aria-label="Archive record"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#e5ddd2] bg-white text-[#4b5563] transition hover:bg-[#f2ece3] hover:text-[#111827]"
                 >
-                  <Archive size={13} /> Archive
+                  <Archive size={15} />
                 </button>
-              </>
-            ) : (
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onRestore(record)}
+                  title="Restore record"
+                  aria-label="Restore record"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#a7f3d0] bg-[#d1fae5] text-[#065f46] transition hover:bg-[#a7f3d0]"
+                >
+                  <RotateCcw size={15} />
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => onRestore(record)}
-                className="flex items-center gap-1.5 bg-[#b9efdc] px-3 py-1.5 text-xs font-medium text-[#173b2e] hover:bg-[#a3e5ce]"
+                onClick={() => onRequestDelete(record)}
+                title="Delete record"
+                aria-label="Delete record"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#fecaca] bg-[#fef2f2] text-[#dc2626] transition hover:bg-[#fee2e2]"
               >
-                <RotateCcw size={13} /> Restore
+                <Trash2 size={15} />
               </button>
-            )}
+            </div>
+          </div>
+        </div>
 
-            <button
-              type="button"
-              onClick={() => onRequestDelete(record)}
-              className="ml-auto flex items-center gap-1.5 border border-[#e3b2af] bg-[#fdeaea] px-3 py-1.5 text-xs text-[#a12823] hover:bg-[#fbd5d5]"
-            >
-              <Trash2 size={13} /> Delete
-            </button>
+        <div className="flex-1 space-y-4 overflow-y-auto p-5">
+          {/* Single Compact Bar: Move to Upcoming Exam + Edit */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {!record.isArchived && record.category === "TO_APPLY" && (
+                <button
+                  type="button"
+                  onClick={() => onMove(record, "UPCOMING_EXAM")}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#dbeafe] px-3.5 py-2 text-xs font-semibold text-[#1e40af] transition hover:bg-[#bfdbfe]"
+                >
+                  Move to Upcoming Exam <ArrowRight size={13} />
+                </button>
+              )}
+
+              {!record.isArchived && record.category === "UPCOMING_EXAM" && (
+                <button
+                  type="button"
+                  onClick={() => onMove(record, "WAITING_FOR_RESULTS")}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#ede9fe] px-3.5 py-2 text-xs font-semibold text-[#5b21b6] transition hover:bg-[#ddd6fe]"
+                >
+                  Move to Waiting for Results <ArrowRight size={13} />
+                </button>
+              )}
+
+              {!record.isArchived &&
+                record.category !== "TO_APPLY" &&
+                record.category !== "UPCOMING_EXAM" && (
+                  <select
+                    aria-label="Move to category"
+                    value={record.category}
+                    onChange={(e) => {
+                      const target = e.target.value as RecordCategory;
+                      if (target !== record.category) {
+                        onMove(record, target);
+                      }
+                    }}
+                    className="rounded-xl border border-[#d7cbbd] bg-white px-3 py-2 text-xs font-medium text-[#111827]"
+                  >
+                    {CATEGORY_ORDER.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat === record.category
+                          ? `Category: ${CATEGORY_LABELS[cat]}`
+                          : `Move to ${CATEGORY_LABELS[cat]}`}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onEdit(record);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#111827] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-black"
+              >
+                <Pencil size={13} /> Edit
+              </button>
+            </div>
+
+            {(record.notificationUrl || record.applicationUrl) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {record.notificationUrl && (
+                  <a
+                    href={record.notificationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#d1d5db] bg-white px-3 py-2 text-xs font-medium text-[#111827] transition hover:bg-[#f3f4f6]"
+                  >
+                    Notification <ExternalLink size={12} />
+                  </a>
+                )}
+                {record.applicationUrl && (
+                  <a
+                    href={record.applicationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#34d399] bg-[#d1fae5] px-3 py-2 text-xs font-medium text-[#065f46] transition hover:bg-[#a7f3d0]"
+                  >
+                    Apply Portal <ExternalLink size={12} />
+                  </a>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* URLs */}
-          {(record.notificationUrl || record.applicationUrl) && (
-            <div className="flex flex-wrap gap-3">
-              {record.notificationUrl && (
-                <a
-                  href={record.notificationUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 border border-[#d7cbbd] bg-[#c8edf1] px-3 py-2 text-xs font-medium text-[#17373b] hover:opacity-90"
-                >
-                  Official Notification <ExternalLink size={13} />
-                </a>
+          {/* 3-Tile Key Metrics Row */}
+          <div className="grid grid-cols-3 gap-2.5">
+            {metricTiles.map((tile) => (
+              <div
+                key={tile.label}
+                className="rounded-xl border border-[#e5ddd2] bg-white px-3.5 py-2.5"
+              >
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6b7280]">
+                  {tile.label}
+                </p>
+                <p className="mt-1 truncate text-sm font-bold text-[#111827]">
+                  {tile.value}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {/* Dates, Schedule & Details */}
+          {(scheduleFields.length > 0 || multilineFields.length > 0) && (
+            <div className="space-y-3 rounded-2xl border border-[#e5ddd2] bg-white p-4">
+              {scheduleFields.length > 0 && (
+                <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {scheduleFields.map((f) => (
+                    <div key={f.label}>
+                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-[#6b7280]">
+                        {f.label}
+                      </dt>
+                      <dd className="mt-0.5 text-sm font-medium text-[#111827]">
+                        {f.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               )}
-              {record.applicationUrl && (
-                <a
-                  href={record.applicationUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 border border-[#d7cbbd] bg-[#b9efdc] px-3 py-2 text-xs font-medium text-[#173b2e] hover:opacity-90"
+
+              {multilineFields.map((f) => (
+                <div
+                  key={f.label}
+                  className="rounded-xl border border-[#eee8df] bg-[#faf7f1] p-3"
                 >
-                  Application Portal <ExternalLink size={13} />
-                </a>
-              )}
+                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-[#6b7280]">
+                    {f.label}
+                  </dt>
+                  <dd className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[#111827]">
+                    {f.value}
+                  </dd>
+                </div>
+              ))}
             </div>
           )}
 
-          {/* All Stored Fields (including fields from previous categories) */}
-          <div className="border border-[#e9dfd2] bg-white p-4">
-            <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[#665f56]">
-              Stored Record Fields
-            </h3>
-            {populatedFields.length === 0 ? (
-              <p className="text-xs text-[#827b73]">
-                No additional fields recorded yet.
-              </p>
-            ) : (
-              <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {populatedFields.map((f) => (
-                  <div
-                    key={f.label}
-                    className={f.multiline ? "sm:col-span-2" : ""}
-                  >
-                    <dt className="text-xs font-medium uppercase tracking-wide text-[#827b73]">
-                      {f.label}
-                    </dt>
-                    <dd className="mt-1 whitespace-pre-wrap text-sm text-[#292725]">
-                      {f.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            )}
+          {/* Collapsible Change History (collapsed by default) */}
+          <div className="rounded-2xl border border-[#e5ddd2] bg-white">
+            <button
+              type="button"
+              onClick={() =>
+                setExpandedHistoryId((prev) =>
+                  prev === record.id ? null : record.id
+                )
+              }
+              aria-expanded={historyOpen}
+              className="flex w-full items-center justify-between px-4 py-3 text-left transition hover:bg-[#faf7f1]"
+            >
+              <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#4b5563]">
+                <History size={14} />
+                Change History
+                {!loadingHistory && (
+                  <span className="rounded-full bg-[#f3f4f6] px-2 py-0.5 text-[10px] font-semibold text-[#374151]">
+                    {history.length}
+                  </span>
+                )}
+              </span>
+              {historyOpen ? (
+                <ChevronDown size={15} className="text-[#6b7280]" />
+              ) : (
+                <ChevronRight size={15} className="text-[#6b7280]" />
+              )}
+            </button>
 
-            <div className="mt-4 flex flex-wrap gap-4 border-t border-[#eee8df] pt-3 text-[10px] text-[#827b73]">
+            {historyOpen && (
+              <div className="border-t border-[#eee8df] px-4 py-3">
+                {loadingHistory ? (
+                  <p className="text-xs text-[#6b7280]">Loading history...</p>
+                ) : history.length === 0 ? (
+                  <p className="text-xs text-[#6b7280]">
+                    No history entries yet.
+                  </p>
+                ) : (
+                  <ul className="space-y-2.5">
+                    {history.map((h) => {
+                      const canRevert =
+                        Boolean(onRevert) &&
+                        (((h.operation === "UPDATE" ||
+                          h.operation === "CATEGORY_CHANGE") &&
+                          Boolean(h.changesJson)) ||
+                          h.operation === "ARCHIVE" ||
+                          h.operation === "RESTORE");
+
+                      return (
+                        <li
+                          key={h.id}
+                          className="border-l-2 border-[#d7cbbd] pl-3 text-xs"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-[#111827]">
+                              {h.operation}
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[11px] text-[#6b7280]">
+                                {new Date(h.createdAt).toLocaleString()}
+                              </span>
+                              {canRevert && (
+                                <button
+                                  type="button"
+                                  disabled={revertingId === h.id}
+                                  onClick={async () => {
+                                    if (!onRevert) return;
+                                    setRevertingId(h.id);
+                                    try {
+                                      await onRevert(record, h.id);
+                                      const res = await fetch(
+                                        `/api/records/${record.id}`
+                                      );
+                                      if (res.ok) {
+                                        const data = await res.json();
+                                        if (data?.history) {
+                                          setLoadedHistory({
+                                            recordId: record.id,
+                                            items:
+                                              data.history as ChangeHistoryDTO[],
+                                          });
+                                        }
+                                      }
+                                    } finally {
+                                      setRevertingId(null);
+                                    }
+                                  }}
+                                  title="Revert this change"
+                                  className="inline-flex items-center gap-1 rounded-md border border-[#d7cbbd] bg-[#faf7f1] px-2 py-0.5 text-[11px] font-medium text-[#111827] transition hover:bg-[#f2ece3] disabled:opacity-50"
+                                >
+                                  <RotateCcw size={11} />
+                                  {revertingId === h.id
+                                    ? "Reverting..."
+                                    : "Revert"}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <p className="mt-0.5 text-xs text-[#4b5563]">
+                            {h.summary}
+                          </p>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Subtle Metadata Footer */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-[#6b7280]">
+            <div className="flex flex-wrap gap-3">
               <span>
                 Created: {new Date(record.createdAt).toLocaleString()}
               </span>
@@ -302,46 +516,13 @@ export function RecordDetailModal({
               </span>
               {record.originalCategory && (
                 <span>
-                  Original Category: {CATEGORY_LABELS[record.originalCategory]}
+                  Original: {CATEGORY_LABELS[record.originalCategory]}
                 </span>
               )}
             </div>
-          </div>
-
-          {/* Record Change History */}
-          <div className="border border-[#e9dfd2] bg-white p-4">
-            <div className="mb-3 flex items-center gap-2">
-              <History size={14} className="text-[#665f56]" />
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#665f56]">
-                Change History
-              </h3>
-            </div>
-            {loadingHistory ? (
-              <p className="text-xs text-[#827b73]">Loading history...</p>
-            ) : history.length === 0 ? (
-              <p className="text-xs text-[#827b73]">No history entries yet.</p>
-            ) : (
-              <ul className="space-y-2">
-                {history.map((h) => (
-                  <li
-                    key={h.id}
-                    className="border-l-2 border-[#d7cbbd] pl-3 text-xs"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-[#292725]">
-                        {h.operation}
-                      </span>
-                      <span className="text-[10px] text-[#827b73]">
-                        {new Date(h.createdAt).toLocaleString()}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-[11px] text-[#51483f]">
-                      {h.summary}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <span className="font-mono text-[10px] text-[#9ca3af]">
+              ID: {record.id}
+            </span>
           </div>
         </div>
       </div>

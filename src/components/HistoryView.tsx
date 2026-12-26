@@ -1,11 +1,17 @@
 "use client";
 
-import { History } from "lucide-react";
+import { useState } from "react";
+import { History, RotateCcw } from "lucide-react";
 import type { ChangeHistoryDTO, ChangeOperation } from "@/lib/types";
 
 interface HistoryViewProps {
   history: ChangeHistoryDTO[];
   loading: boolean;
+  onRevert?: (
+    recordId: string,
+    historyId: string,
+    recordLabel: string
+  ) => Promise<void> | void;
 }
 
 const OP_STYLES: Record<ChangeOperation, string> = {
@@ -17,7 +23,9 @@ const OP_STYLES: Record<ChangeOperation, string> = {
   DELETE: "bg-[#f4c7c6] text-[#7a2320]",
 };
 
-export function HistoryView({ history, loading }: HistoryViewProps) {
+export function HistoryView({ history, loading, onRevert }: HistoryViewProps) {
+  const [revertingId, setRevertingId] = useState<string | null>(null);
+
   return (
     <section className="border border-[#B8AEA0] bg-white p-4 sm:p-6">
       <div className="flex items-center justify-between border-b border-[#eee8df] pb-4">
@@ -48,37 +56,75 @@ export function HistoryView({ history, loading }: HistoryViewProps) {
         </div>
       ) : (
         <div className="mt-4 divide-y divide-[#eee8df] border border-[#eee8df]">
-          {history.map((item) => (
-            <div
-              key={item.id}
-              className="flex flex-col gap-2 p-3.5 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`px-2 py-0.5 text-xs font-semibold ${
-                      OP_STYLES[item.operation]
-                    }`}
-                  >
-                    {item.operation}
-                  </span>
-                  <span className="text-sm font-semibold text-[#292725]">
-                    {item.recordLabel}
-                  </span>
-                </div>
-                <p className="mt-1 text-sm text-[#51483f]">{item.summary}</p>
-              </div>
+          {history.map((item) => {
+            const canRevert =
+              Boolean(onRevert) &&
+              (((item.operation === "UPDATE" ||
+                item.operation === "CATEGORY_CHANGE") &&
+                Boolean(item.changesJson)) ||
+                item.operation === "ARCHIVE" ||
+                item.operation === "RESTORE");
 
-              <div className="shrink-0 text-left sm:text-right">
-                <p className="text-xs text-[#756c61]">
-                  {new Date(item.createdAt).toLocaleString()}
-                </p>
-                <p className="text-xs text-[#968b7f]">
-                  ID: {item.recordId}
-                </p>
+            return (
+              <div
+                key={item.id}
+                className="flex flex-col gap-2 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`px-2 py-0.5 text-xs font-semibold ${
+                        OP_STYLES[item.operation]
+                      }`}
+                    >
+                      {item.operation}
+                    </span>
+                    <span className="text-sm font-semibold text-[#292725]">
+                      {item.recordLabel}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-sm text-[#51483f]">{item.summary}</p>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-4 text-left sm:text-right">
+                  <div className="w-24 shrink-0 sm:flex sm:justify-end">
+                    {canRevert && (
+                      <button
+                        type="button"
+                        disabled={revertingId === item.id}
+                        onClick={async () => {
+                          if (!onRevert) return;
+                          setRevertingId(item.id);
+                          try {
+                            await onRevert(
+                              item.recordId,
+                              item.id,
+                              item.recordLabel
+                            );
+                          } finally {
+                            setRevertingId(null);
+                          }
+                        }}
+                        title="Revert this change"
+                        className="inline-flex items-center gap-1.5 border border-[#d7cbbd] bg-[#faf7f1] px-2.5 py-1.5 text-xs font-medium text-[#292725] transition hover:bg-[#f2ece3] disabled:opacity-50"
+                      >
+                        <RotateCcw size={12} />
+                        {revertingId === item.id ? "Reverting..." : "Revert"}
+                      </button>
+                    )}
+                  </div>
+                  <div className="sm:w-52">
+                    <p className="text-xs text-[#756c61]">
+                      {new Date(item.createdAt).toLocaleString()}
+                    </p>
+                    <p className="font-mono text-[11px] text-[#968b7f]">
+                      ID: {item.recordId}
+                    </p>
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>

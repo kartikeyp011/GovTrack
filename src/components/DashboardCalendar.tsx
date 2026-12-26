@@ -128,7 +128,7 @@ export function DashboardCalendar({
       {/* Compact Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="h-4 w-1.5 rounded-full bg-[#4f46e5]" />
+          <span className="h-4 w-1.5 rounded-full bg-[#111827]" />
           <h2 className="text-sm font-semibold text-[#111827]">
             {MONTHS[viewMonth]} {viewYear}
           </h2>

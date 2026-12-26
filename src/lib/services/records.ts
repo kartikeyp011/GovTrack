@@ -495,3 +495,182 @@ export async function deleteRecordPermanently(id: string) {
     return { deletedId: existing.id };
   });
 }
+
+const REVERTIBLE_FIELDS = new Set<string>([
+  "category",
+  "institute",
+  "post",
+  "notificationNumber",
+  "payLevel",
+  "vacancies",
+  "fees",
+  "expectedDateText",
+  "expectedDateExact",
+  "startDateText",
+  "startDateExact",
+  "closingDateText",
+  "closingDateExact",
+  "examDateText",
+  "examDateExact",
+  "resultDateText",
+  "resultDateExact",
+  "duration",
+  "syllabus",
+  "rejectionReason",
+  "nextStage",
+  "result",
+  "notificationUrl",
+  "applicationUrl",
+  "notes",
+]);
+
+/**
+ * Reverts a specific ChangeHistory entry for an active or archived record
+ * and appends a new audit entry describing the revert.
+ */
+export async function revertChangeHistoryEntry(
+  recordId: string,
+  historyId: string
+) {
+  const [existing, entry] = await Promise.all([
+    prisma.recruitmentRecord.findUnique({ where: { id: recordId } }),
+    prisma.changeHistory.findUnique({ where: { id: historyId } }),
+  ]);
+
+  if (!existing) {
+    throw new NotFoundError(`Record "${recordId}" not found`);
+  }
+  if (!entry || entry.recordId !== recordId) {
+    throw new NotFoundError(
+      `History entry "${historyId}" not found for record "${recordId}"`
+    );
+  }
+
+  if (entry.operation === ChangeOperation.ARCHIVE) {
+    if (!existing.isArchived) {
+      throw new ValidationError("Record is already active.");
+    }
+    const restoredCategory = existing.originalCategory ?? existing.category;
+    return prisma.$transaction(async (tx) => {
+      const updated = await tx.recruitmentRecord.update({
+        where: { id: recordId },
+        data: {
+          isArchived: false,
+          archivedAt: null,
+          originalCategory: null,
+          category: restoredCategory,
+        },
+      });
+      await logChange(tx, {
+        recordId: updated.id,
+        recordLabel: formatRecordLabel(updated.institute, updated.post),
+        operation: ChangeOperation.RESTORE,
+        summary: `Reverted archive (${entry.summary})`,
+      });
+      return updated;
+    });
+  }
+
+  if (entry.operation === ChangeOperation.RESTORE) {
+    if (existing.isArchived) {
+      throw new ValidationError("Record is already archived.");
+    }
+    return prisma.$transaction(async (tx) => {
+      const updated = await tx.recruitmentRecord.update({
+        where: { id: recordId },
+        data: {
+          isArchived: true,
+          archivedAt: new Date(),
+          originalCategory: existing.category,
+        },
+      });
+      await logChange(tx, {
+        recordId: updated.id,
+        recordLabel: formatRecordLabel(updated.institute, updated.post),
+        operation: ChangeOperation.ARCHIVE,
+        summary: `Reverted restore (${entry.summary})`,
+      });
+      return updated;
+    });
+  }
+
+  if (
+    entry.operation !== ChangeOperation.UPDATE &&
+    entry.operation !== ChangeOperation.CATEGORY_CHANGE
+  ) {
+    throw new ValidationError(
+      `Cannot revert a ${entry.operation} history entry.`
+    );
+  }
+
+  if (!entry.changesJson) {
+    throw new ValidationError(
+      "This history entry has no field-level diff to revert."
+    );
+  }
+
+  let parsedChanges: Record<string, { from?: unknown; to?: unknown }>;
+  try {
+    parsedChanges = JSON.parse(entry.changesJson) as Record<
+      string,
+      { from?: unknown; to?: unknown }
+    >;
+  } catch {
+    throw new ValidationError("Invalid change history diff payload.");
+  }
+
+  const updateData: Record<string, unknown> = {};
+  const reverseChanges: Record<string, { from: unknown; to: unknown }> = {};
+  const existingRecordMap = existing as unknown as Record<string, unknown>;
+
+  for (const [key, diff] of Object.entries(parsedChanges)) {
+    if (!REVERTIBLE_FIELDS.has(key) || !diff || typeof diff !== "object") {
+      continue;
+    }
+    if (!("from" in diff)) continue;
+
+    if (key === "category" || key === "institute" || key === "post") {
+      if (typeof diff.from !== "string" || diff.from.trim().length === 0) {
+        continue;
+      }
+      updateData[key] = diff.from;
+      reverseChanges[key] = {
+        from: existingRecordMap[key] ?? null,
+        to: diff.from,
+      };
+    } else {
+      const nextVal = diff.from === undefined ? null : diff.from;
+      updateData[key] = nextVal;
+      reverseChanges[key] = {
+        from: existingRecordMap[key] ?? null,
+        to: nextVal,
+      };
+    }
+  }
+
+  if (Object.keys(updateData).length === 0) {
+    throw new ValidationError(
+      "No revertible fields were found in this history entry."
+    );
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.recruitmentRecord.update({
+      where: { id: recordId },
+      data: updateData,
+    });
+
+    await logChange(tx, {
+      recordId: updated.id,
+      recordLabel: formatRecordLabel(updated.institute, updated.post),
+      operation:
+        "category" in updateData
+          ? ChangeOperation.CATEGORY_CHANGE
+          : ChangeOperation.UPDATE,
+      summary: `Reverted: ${entry.summary}`,
+      changes: reverseChanges,
+    });
+
+    return updated;
+  });
+}
