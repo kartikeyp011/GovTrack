@@ -40,6 +40,9 @@ export interface RecordDTO {
   result: string | null;
   notificationUrl: string | null;
   applicationUrl: string | null;
+  userId: string | null;
+  password: string | null;
+  idUsed: string | null;
   notes: string | null;
   isArchived: boolean;
   archivedAt: string | null;
@@ -66,6 +69,13 @@ export interface DuplicateMatch {
   post: string;
   notificationNumber: string | null;
 }
+
+export const ID_USED_OPTIONS = [
+  "Aadhar",
+  "Driving License",
+  "PAN Card",
+  "Passport",
+] as const;
 
 export const CATEGORY_ORDER: RecordCategory[] = [
   "TO_APPLY",

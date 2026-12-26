@@ -5,6 +5,7 @@ import { AlertTriangle, ChevronDown, ChevronUp, X } from "lucide-react";
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
+  ID_USED_OPTIONS,
   type DuplicateMatch,
   type RecordCategory,
   type RecordDTO,
@@ -39,6 +40,9 @@ interface FormState {
   syllabus: string;
   notificationUrl: string;
   applicationUrl: string;
+  userId: string;
+  password: string;
+  idUsed: string;
   notes: string;
 }
 
@@ -67,6 +71,9 @@ function toInitialState(
       syllabus: "",
       notificationUrl: "",
       applicationUrl: "",
+      userId: "",
+      password: "",
+      idUsed: "",
       notes: "",
     };
   }
@@ -90,6 +97,9 @@ function toInitialState(
     syllabus: record.syllabus ?? "",
     notificationUrl: record.notificationUrl ?? "",
     applicationUrl: record.applicationUrl ?? "",
+    userId: record.userId ?? "",
+    password: record.password ?? "",
+    idUsed: record.idUsed ?? "",
     notes: record.notes ?? "",
   };
 }
@@ -297,7 +307,7 @@ export function RecordFormModal({
                 </select>
               </div>
               <div>
-                <label className={labelCls}>Notification Number</label>
+                <label className={labelCls}>Notification PDF No.</label>
                 <input
                   value={form.notificationNumber}
                   onChange={(e) =>
@@ -516,14 +526,14 @@ export function RecordFormModal({
             )}
           </fieldset>
 
-          {/* Group 3: Links & Notes */}
+          {/* Group 3: Links, Credentials & Notes */}
           <fieldset className="border border-[#e9dfd2] bg-white p-4">
             <legend className="px-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#665f56]">
-              Links &amp; Notes
+              Links, Credentials &amp; Notes
             </legend>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className={labelCls}>Official Notification URL</label>
+                <label className={labelCls}>Notification PDF Link (URL)</label>
                 <input
                   type="url"
                   value={form.notificationUrl}
@@ -545,6 +555,41 @@ export function RecordFormModal({
                   placeholder="https://..."
                   className={inputCls}
                 />
+              </div>
+              <div>
+                <label className={labelCls}>User ID</label>
+                <input
+                  type="text"
+                  value={form.userId}
+                  onChange={(e) => updateField("userId", e.target.value)}
+                  placeholder="Application portal User ID / Reg No."
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Password</label>
+                <input
+                  type="text"
+                  value={form.password}
+                  onChange={(e) => updateField("password", e.target.value)}
+                  placeholder="Application portal Password"
+                  className={inputCls}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className={labelCls}>ID Used in Application</label>
+                <select
+                  value={form.idUsed}
+                  onChange={(e) => updateField("idUsed", e.target.value)}
+                  className={inputCls}
+                >
+                  <option value="">— Select ID —</option>
+                  {ID_USED_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
             <div className="mt-3">

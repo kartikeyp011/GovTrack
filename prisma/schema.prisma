@@ -59,6 +59,9 @@ model RecruitmentRecord {
   result             String?
   notificationUrl    String?
   applicationUrl     String?
+  userId             String?
+  password           String?
+  idUsed             String?
   notes              String?
 
   isArchived         Boolean         @default(false)

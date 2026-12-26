@@ -134,6 +134,15 @@ export const createRecordInputSchema = z.object({
   result: optionalMultilineString(2000),
   notificationUrl: optionalUrlString,
   applicationUrl: optionalUrlString,
+  userId: optionalTrimmedString(250),
+  password: optionalTrimmedString(250),
+  idUsed: z
+    .union([
+      z.enum(["Aadhar", "Driving License", "PAN Card", "Passport"]),
+      z.literal(""),
+    ])
+    .nullish()
+    .transform((v) => (v && v.length > 0 ? v : null)),
   notes: optionalMultilineString(10000),
 });
 

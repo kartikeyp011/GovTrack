@@ -130,7 +130,10 @@ export function RecordDetailModal({
   ];
 
   const scheduleFields: Array<{ label: string; value: string | null }> = [
-    { label: "Notification Number", value: record.notificationNumber },
+    { label: "Notification PDF No.", value: record.notificationNumber },
+    { label: "User ID", value: record.userId },
+    { label: "Password", value: record.password },
+    { label: "ID Used", value: record.idUsed },
     {
       label: "Expected Date / Timeline",
       value: formatDisplayDate(record.expectedDateExact, record.expectedDateText) || null,
@@ -328,7 +331,7 @@ export function RecordDetailModal({
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-xl border border-[#d1d5db] bg-white px-3 py-2 text-xs font-medium text-[#111827] transition hover:bg-[#f3f4f6]"
                   >
-                    Notification <ExternalLink size={12} />
+                    Notification PDF <ExternalLink size={12} />
                   </a>
                 )}
                 {record.applicationUrl && (

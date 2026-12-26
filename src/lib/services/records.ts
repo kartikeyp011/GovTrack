@@ -211,6 +211,9 @@ export async function createRecord(
         result: input.result ?? null,
         notificationUrl: input.notificationUrl ?? null,
         applicationUrl: input.applicationUrl ?? null,
+        userId: input.userId ?? null,
+        password: input.password ?? null,
+        idUsed: input.idUsed ?? null,
         notes: input.notes ?? null,
         isSeedData: options.isSeedData ?? false,
       },
@@ -247,6 +250,9 @@ const TRACKED_DIFF_FIELDS: Array<keyof RecruitmentRecord> = [
   "result",
   "notificationUrl",
   "applicationUrl",
+  "userId",
+  "password",
+  "idUsed",
   "notes",
 ];
 
@@ -312,6 +318,9 @@ export async function updateRecord(
     ...(input.applicationUrl !== undefined
       ? { applicationUrl: input.applicationUrl }
       : {}),
+    ...(input.userId !== undefined ? { userId: input.userId } : {}),
+    ...(input.password !== undefined ? { password: input.password } : {}),
+    ...(input.idUsed !== undefined ? { idUsed: input.idUsed } : {}),
     ...(input.notes !== undefined ? { notes: input.notes } : {}),
   };
 
@@ -521,6 +530,9 @@ const REVERTIBLE_FIELDS = new Set<string>([
   "result",
   "notificationUrl",
   "applicationUrl",
+  "userId",
+  "password",
+  "idUsed",
   "notes",
 ]);
 

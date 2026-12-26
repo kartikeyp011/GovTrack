@@ -28,7 +28,6 @@ import {
   AlertCircle,
   Clock,
   Check,
-  CalendarRange,
 } from "lucide-react";
 import {
   CATEGORY_LABELS,
@@ -43,16 +42,18 @@ import {
   type RecordDTO,
 } from "@/lib/types";
 import { CategoryView } from "@/components/CategoryView";
-import { CalendarView } from "@/components/CalendarView";
 import { DashboardCalendar } from "@/components/DashboardCalendar";
 import { HistoryView } from "@/components/HistoryView";
 import { RecordFormModal } from "@/components/RecordFormModal";
 import { RecordDetailModal } from "@/components/RecordDetailModal";
+import {
+  QuickCredentialsModal,
+  type QuickCredentialsTarget,
+} from "@/components/QuickCredentialsModal";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 type NavKey =
   | "DASHBOARD"
-  | "CALENDAR"
   | RecordCategory
   | "ARCHIVE"
   | "HISTORY"
@@ -64,7 +65,6 @@ const navigation: Array<{
   icon: typeof LayoutDashboard;
 }> = [
   { key: "DASHBOARD", label: "Dashboard", icon: LayoutDashboard },
-  { key: "CALENDAR", label: "Calendar", icon: CalendarRange },
   { key: "TO_APPLY", label: "Applications to Apply", icon: BriefcaseBusiness },
   { key: "UPCOMING_EXAM", label: "Upcoming Exams", icon: CalendarDays },
   { key: "WAITING_FOR_RESULTS", label: "Results Awaited", icon: Clock3 },
@@ -154,6 +154,8 @@ export default function Home() {
     useState<RecordCategory>("TO_APPLY");
   const [editingRecord, setEditingRecord] = useState<RecordDTO | null>(null);
   const [detailRecord, setDetailRecord] = useState<RecordDTO | null>(null);
+  const [quickCredsTarget, setQuickCredsTarget] =
+    useState<QuickCredentialsTarget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<RecordDTO | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [excelStatus, setExcelStatus] = useState<{
@@ -701,7 +703,6 @@ export default function Home() {
 
   const defaultAddCategory: RecordCategory =
     active !== "DASHBOARD" &&
-    active !== "CALENDAR" &&
     active !== "ARCHIVE" &&
     active !== "HISTORY" &&
     active !== "SETTINGS"
@@ -1173,11 +1174,6 @@ export default function Home() {
                   </div>
                 </section>
               </div>
-            ) : active === "CALENDAR" ? (
-              <CalendarView
-                records={activeRecords}
-                onSelectRecord={setDetailRecord}
-              />
             ) : active === "HISTORY" ? (
               <HistoryView
                 history={historyItems}
@@ -1197,6 +1193,9 @@ export default function Home() {
                 onArchive={handleArchiveRecord}
                 onRestore={handleRestoreRecord}
                 onRequestDelete={setDeleteTarget}
+                onQuickEditCredentials={(rec, focusField) =>
+                  setQuickCredsTarget({ record: rec, focusField })
+                }
               />
             ) : active !== "DASHBOARD" ? (
               <CategoryView
@@ -1213,6 +1212,9 @@ export default function Home() {
                 onArchive={handleArchiveRecord}
                 onRestore={handleRestoreRecord}
                 onRequestDelete={setDeleteTarget}
+                onQuickEditCredentials={(rec, focusField) =>
+                  setQuickCredsTarget({ record: rec, focusField })
+                }
               />
             ) : (
               <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -1605,6 +1607,23 @@ export default function Home() {
         onRestore={handleRestoreRecord}
         onRequestDelete={setDeleteTarget}
         onRevert={handleRevertHistory}
+      />
+
+      <QuickCredentialsModal
+        key={
+          quickCredsTarget
+            ? `${quickCredsTarget.record.id}-${quickCredsTarget.focusField}`
+            : "closed"
+        }
+        target={quickCredsTarget}
+        onClose={() => setQuickCredsTarget(null)}
+        onSaved={(updated) => {
+          setBanner({
+            tone: "success",
+            text: `Updated credentials & link for "${updated.institute} — ${updated.post}".`,
+          });
+          void loadAllData();
+        }}
       />
 
       <ConfirmDialog

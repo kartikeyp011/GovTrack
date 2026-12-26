@@ -1,7 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertCircle, Check, Clock, Plus, Search, X } from "lucide-react";
+import {
+  AlertCircle,
+  Check,
+  Clock,
+  ExternalLink,
+  KeyRound,
+  Plus,
+  Search,
+  User,
+  X,
+} from "lucide-react";
 import {
   CATEGORY_LABELS,
   formatDisplayDate,
@@ -12,6 +22,7 @@ import {
   type RecordDTO,
 } from "@/lib/types";
 import { RecordRowMenu } from "@/components/RecordRowMenu";
+import type { QuickCredentialField } from "@/components/QuickCredentialsModal";
 
 interface CategoryViewProps {
   mode: "category" | "archive";
@@ -26,6 +37,10 @@ interface CategoryViewProps {
   onArchive: (record: RecordDTO) => void;
   onRestore: (record: RecordDTO) => void;
   onRequestDelete: (record: RecordDTO) => void;
+  onQuickEditCredentials?: (
+    record: RecordDTO,
+    focusField: QuickCredentialField
+  ) => void;
 }
 
 type SortKey = "updatedAt" | "institute" | "closingDateExact" | "examDateExact";
@@ -43,9 +58,29 @@ export function CategoryView({
   onArchive,
   onRestore,
   onRequestDelete,
+  onQuickEditCredentials,
 }: CategoryViewProps) {
   const [search, setSearch] = useState(initialSearch);
   const [searchOpen, setSearchOpen] = useState(Boolean(initialSearch));
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  async function handleCopy(key: string, value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedKey(key);
+      window.setTimeout(() => {
+        setCopiedKey((prev) => (prev === key ? null : prev));
+      }, 1500);
+    } catch {
+      // Clipboard API unavailable
+    }
+  }
+
+  const showQuickAccess =
+    mode === "category" &&
+    (category === "UPCOMING_EXAM" ||
+      category === "WAITING_FOR_RESULTS" ||
+      category === "DECLARED_RESULTS");
   const [sortBy, setSortBy] = useState<SortKey>(() =>
     category === "TO_APPLY"
       ? "closingDateExact"
@@ -443,14 +478,123 @@ export function CategoryView({
                     )}
 
                     <td className="px-3 py-3 text-right">
-                      <RecordRowMenu
-                        record={rec}
-                        onEdit={onEdit}
-                        onMove={onMove}
-                        onArchive={onArchive}
-                        onRestore={onRestore}
-                        onRequestDelete={onRequestDelete}
-                      />
+                      <div className="flex items-center justify-end gap-1.5">
+                        {showQuickAccess && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (rec.userId) {
+                                  void handleCopy(`${rec.id}:userId`, rec.userId);
+                                } else {
+                                  onQuickEditCredentials?.(rec, "userId");
+                                }
+                              }}
+                              aria-label={
+                                rec.userId
+                                  ? `Copy User ID: ${rec.userId}`
+                                  : "Add User ID"
+                              }
+                              title={
+                                rec.userId
+                                  ? `Copy User ID: ${rec.userId}`
+                                  : "Click to add User ID"
+                              }
+                              className={`flex h-8 w-8 items-center justify-center border transition ${
+                                copiedKey === `${rec.id}:userId`
+                                  ? "border-[#16a34a] bg-[#22c55e] text-white"
+                                  : rec.userId
+                                  ? "border-[#0d9488] bg-[#14b8a6] text-white hover:bg-[#0d9488]"
+                                  : "cursor-pointer border-[#e5e7eb] bg-[#f3f4f6] text-[#9ca3af] opacity-55 hover:border-[#d1d5db] hover:opacity-90"
+                              }`}
+                            >
+                              {copiedKey === `${rec.id}:userId` ? (
+                                <Check size={15} />
+                              ) : (
+                                <User size={15} />
+                              )}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (rec.password) {
+                                  void handleCopy(
+                                    `${rec.id}:password`,
+                                    rec.password
+                                  );
+                                } else {
+                                  onQuickEditCredentials?.(rec, "password");
+                                }
+                              }}
+                              aria-label={
+                                rec.password
+                                  ? "Copy Password"
+                                  : "Add Password"
+                              }
+                              title={
+                                rec.password
+                                  ? "Copy Password"
+                                  : "Click to add Password"
+                              }
+                              className={`flex h-8 w-8 items-center justify-center border transition ${
+                                copiedKey === `${rec.id}:password`
+                                  ? "border-[#16a34a] bg-[#22c55e] text-white"
+                                  : rec.password
+                                  ? "border-[#7c3aed] bg-[#8b5cf6] text-white hover:bg-[#7c3aed]"
+                                  : "cursor-pointer border-[#e5e7eb] bg-[#f3f4f6] text-[#9ca3af] opacity-55 hover:border-[#d1d5db] hover:opacity-90"
+                              }`}
+                            >
+                              {copiedKey === `${rec.id}:password` ? (
+                                <Check size={15} />
+                              ) : (
+                                <KeyRound size={15} />
+                              )}
+                            </button>
+
+                            {rec.applicationUrl ? (
+                              <a
+                                href={rec.applicationUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                aria-label="Open Application Portal"
+                                title="Open Application Portal"
+                                className="flex h-8 w-8 items-center justify-center border border-[#2563eb] bg-[#3b82f6] text-white transition hover:bg-[#2563eb]"
+                              >
+                                <ExternalLink size={15} />
+                              </a>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onQuickEditCredentials?.(
+                                    rec,
+                                    "applicationUrl"
+                                  );
+                                }}
+                                aria-label="Add Application link"
+                                title="Click to add Application link"
+                                className="flex h-8 w-8 cursor-pointer items-center justify-center border border-[#e5e7eb] bg-[#f3f4f6] text-[#9ca3af] opacity-55 transition hover:border-[#d1d5db] hover:opacity-90"
+                              >
+                                <ExternalLink size={15} />
+                              </button>
+                            )}
+                          </>
+                        )}
+
+                        <RecordRowMenu
+                          record={rec}
+                          onEdit={onEdit}
+                          onMove={onMove}
+                          onArchive={onArchive}
+                          onRestore={onRestore}
+                          onRequestDelete={onRequestDelete}
+                        />
+                      </div>
                     </td>
                   </tr>
                 );
