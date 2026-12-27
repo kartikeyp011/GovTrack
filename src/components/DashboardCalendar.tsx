@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react";
 import { formatDisplayDate, type RecordDTO } from "@/lib/types";
 
 interface DashboardCalendarProps {
   records: RecordDTO[];
   onSelectRecord: (record: RecordDTO) => void;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
 interface DayEvent {
@@ -41,6 +43,8 @@ function toIsoDate(year: number, monthZeroIndexed: number, day: number): string 
 export function DashboardCalendar({
   records,
   onSelectRecord,
+  collapsed = false,
+  onToggleCollapse,
 }: DashboardCalendarProps) {
   const now = new Date();
   const [viewYear, setViewYear] = useState(now.getFullYear());
@@ -123,18 +127,99 @@ export function DashboardCalendar({
     }
   }
 
+  const weekDays = useMemo(() => {
+    const base = new Date();
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(
+        base.getFullYear(),
+        base.getMonth(),
+        base.getDate() + i
+      );
+      return {
+        iso: toIsoDate(d.getFullYear(), d.getMonth(), d.getDate()),
+        dayNum: d.getDate(),
+        weekday: WEEKDAYS[d.getDay()],
+      };
+    });
+  }, []);
+
+  function renderDayCell(iso: string, dayNum: number) {
+    const dayEvents = eventsByDate.get(iso) ?? [];
+    const hasApply = dayEvents.some((e) => e.kind === "apply");
+    const hasExam = dayEvents.some((e) => e.kind === "exam");
+    const hasBoth = hasApply && hasExam;
+    const isToday = iso === todayIso;
+    const isSelected = iso === selectedIso;
+
+    const cellStyle = hasBoth
+      ? {
+          background:
+            "linear-gradient(135deg, #fde047 0%, #fde047 50%, #3b82f6 50%, #3b82f6 100%)",
+        }
+      : undefined;
+
+    const todayBorder = isToday ? "border-2 border-[#111827]" : "";
+
+    return (
+      <button
+        key={iso}
+        type="button"
+        onClick={() => setSelectedIso(iso)}
+        style={cellStyle}
+        title={
+          dayEvents.length > 0 ? dayEvents.map((e) => e.label).join(", ") : iso
+        }
+        className={`relative flex h-8 items-center justify-center rounded-lg text-xs font-medium transition ${todayBorder} ${
+          hasBoth
+            ? `font-bold text-[#111827] ${
+                isSelected && !isToday
+                  ? "ring-2 ring-[#111827] ring-offset-1"
+                  : ""
+              }`
+            : hasApply
+            ? `bg-[#fde047] font-bold text-[#111827] hover:bg-[#facc15] ${
+                isSelected && !isToday
+                  ? "ring-2 ring-[#111827] ring-offset-1"
+                  : ""
+              }`
+            : hasExam
+            ? `bg-[#3b82f6] font-bold text-[#111827] hover:bg-[#2563eb] ${
+                isSelected && !isToday
+                  ? "ring-2 ring-[#111827] ring-offset-1"
+                  : ""
+              }`
+            : isToday
+            ? `font-bold text-[#111827] ${
+                isSelected ? "bg-[#f3f4f6]" : "hover:bg-[#f2ece3]"
+              }`
+            : isSelected
+            ? "border border-[#9ca3af] bg-[#f3f4f6] font-semibold text-[#111827]"
+            : "text-[#374151] hover:bg-[#f2ece3]"
+        }`}
+      >
+        <span>{dayNum}</span>
+      </button>
+    );
+  }
+
   return (
-    <section className="flex flex-col justify-between rounded-2xl border border-[#e5ddd2] bg-white p-3.5 shadow-xs">
+    <section
+      className={`flex flex-col justify-between rounded-2xl bg-white p-3.5 shadow-xs ${
+        collapsed
+          ? "border-2 border-[#b8aea0]"
+          : "border border-[#e5ddd2]"
+      }`}
+    >
       {/* Compact Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="h-4 w-1.5 rounded-full bg-[#111827]" />
           <h2 className="text-sm font-semibold text-[#111827]">
-            {MONTHS[viewMonth]} {viewYear}
+            {collapsed ? "This Week" : `${MONTHS[viewMonth]} ${viewYear}`}
           </h2>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <div className="hidden items-center gap-2.5 text-xs text-[#374151] sm:flex">
             <span className="inline-flex items-center gap-1">
               <span className="h-2.5 w-2.5 rounded-sm border border-[#ca8a04] bg-[#fde047]" />
@@ -145,114 +230,83 @@ export function DashboardCalendar({
               Exam
             </span>
           </div>
-          <div className="flex items-center gap-1">
+          {!collapsed && (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={goPrevMonth}
+                aria-label="Previous month"
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#e5ddd2] bg-[#fcfaf7] text-[#374151] hover:bg-[#f2ece3]"
+              >
+                <ChevronLeft size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const t = new Date();
+                  setViewYear(t.getFullYear());
+                  setViewMonth(t.getMonth());
+                  setSelectedIso(todayIso);
+                }}
+                className="h-7 rounded-lg border border-[#e5ddd2] bg-[#fcfaf7] px-2 text-xs font-medium text-[#111827] hover:bg-[#f2ece3]"
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                onClick={goNextMonth}
+                aria-label="Next month"
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#e5ddd2] bg-[#fcfaf7] text-[#374151] hover:bg-[#f2ece3]"
+              >
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          )}
+          {onToggleCollapse && (
             <button
               type="button"
-              onClick={goPrevMonth}
-              aria-label="Previous month"
+              onClick={onToggleCollapse}
+              title={
+                collapsed
+                  ? "Expand calendar & KPIs"
+                  : "Collapse to current week"
+              }
+              aria-label={
+                collapsed
+                  ? "Expand calendar and KPIs"
+                  : "Collapse calendar and KPIs to current week"
+              }
               className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#e5ddd2] bg-[#fcfaf7] text-[#374151] hover:bg-[#f2ece3]"
             >
-              <ChevronLeft size={14} />
+              {collapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                const t = new Date();
-                setViewYear(t.getFullYear());
-                setViewMonth(t.getMonth());
-                setSelectedIso(todayIso);
-              }}
-              className="h-7 rounded-lg border border-[#e5ddd2] bg-[#fcfaf7] px-2 text-xs font-medium text-[#111827] hover:bg-[#f2ece3]"
-            >
-              Today
-            </button>
-            <button
-              type="button"
-              onClick={goNextMonth}
-              aria-label="Next month"
-              className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#e5ddd2] bg-[#fcfaf7] text-[#374151] hover:bg-[#f2ece3]"
-            >
-              <ChevronRight size={14} />
-            </button>
-          </div>
+          )}
         </div>
       </div>
 
       {/* Weekday Header */}
       <div className="mt-2 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#6B7280]">
-        {WEEKDAYS.map((w) => (
-          <div key={w}>{w}</div>
-        ))}
+        {(collapsed ? weekDays.map((d) => d.weekday) : WEEKDAYS).map(
+          (w, i) => (
+            <div key={`${w}-${i}`}>{w}</div>
+          )
+        )}
       </div>
 
       {/* Compact Day Cells */}
       <div className="mt-1 grid grid-cols-7 gap-1">
-        {Array.from({ length: totalCells }).map((_, idx) => {
-          const dayNum = idx - firstDayOfWeek + 1;
-          if (dayNum < 1 || dayNum > daysInMonth) {
-            return <div key={`empty-${idx}`} className="h-8" />;
-          }
-
-          const iso = toIsoDate(viewYear, viewMonth, dayNum);
-          const dayEvents = eventsByDate.get(iso) ?? [];
-          const hasApply = dayEvents.some((e) => e.kind === "apply");
-          const hasExam = dayEvents.some((e) => e.kind === "exam");
-          const hasBoth = hasApply && hasExam;
-          const isToday = iso === todayIso;
-          const isSelected = iso === selectedIso;
-
-          const cellStyle = hasBoth
-            ? {
-                background:
-                  "linear-gradient(135deg, #fde047 0%, #fde047 50%, #3b82f6 50%, #3b82f6 100%)",
+        {collapsed
+          ? weekDays.map((d) => renderDayCell(d.iso, d.dayNum))
+          : Array.from({ length: totalCells }).map((_, idx) => {
+              const dayNum = idx - firstDayOfWeek + 1;
+              if (dayNum < 1 || dayNum > daysInMonth) {
+                return <div key={`empty-${idx}`} className="h-8" />;
               }
-            : undefined;
-
-          const todayBorder = isToday ? "border-2 border-[#111827]" : "";
-
-          return (
-            <button
-              key={iso}
-              type="button"
-              onClick={() => setSelectedIso(iso)}
-              style={cellStyle}
-              title={
-                dayEvents.length > 0
-                  ? dayEvents.map((e) => e.label).join(", ")
-                  : iso
-              }
-              className={`relative flex h-8 items-center justify-center rounded-lg text-xs font-medium transition ${todayBorder} ${
-                hasBoth
-                  ? `font-bold text-[#111827] ${
-                      isSelected && !isToday
-                        ? "ring-2 ring-[#111827] ring-offset-1"
-                        : ""
-                    }`
-                  : hasApply
-                  ? `bg-[#fde047] font-bold text-[#111827] hover:bg-[#facc15] ${
-                      isSelected && !isToday
-                        ? "ring-2 ring-[#111827] ring-offset-1"
-                        : ""
-                    }`
-                  : hasExam
-                  ? `bg-[#3b82f6] font-bold text-[#111827] hover:bg-[#2563eb] ${
-                      isSelected && !isToday
-                        ? "ring-2 ring-[#111827] ring-offset-1"
-                        : ""
-                    }`
-                  : isToday
-                  ? `font-bold text-[#111827] ${
-                      isSelected ? "bg-[#f3f4f6]" : "hover:bg-[#f2ece3]"
-                    }`
-                  : isSelected
-                  ? "border border-[#9ca3af] bg-[#f3f4f6] font-semibold text-[#111827]"
-                  : "text-[#374151] hover:bg-[#f2ece3]"
-              }`}
-            >
-              <span>{dayNum}</span>
-            </button>
-          );
-        })}
+              return renderDayCell(
+                toIsoDate(viewYear, viewMonth, dayNum),
+                dayNum
+              );
+            })}
       </div>
 
       {/* Selected Day Strip */}

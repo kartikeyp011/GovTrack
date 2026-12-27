@@ -17,7 +17,6 @@ import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
   formatDisplayDate,
-  getDeadlineUrgency,
   type ChangeHistoryDTO,
   type RecordCategory,
   type RecordDTO,
@@ -92,31 +91,6 @@ export function RecordDetailModal({
   const history = loadedHistory?.recordId === record.id ? loadedHistory.items : [];
   const historyOpen = expandedHistoryId === record.id;
 
-  const categoryBadgeCls =
-    record.category === "TO_APPLY"
-      ? "border border-[#eab308] bg-[#fef08a] text-[#111827]"
-      : record.category === "UPCOMING_EXAM"
-      ? "border border-[#93c5fd] bg-[#dbeafe] text-[#1e40af]"
-      : record.category === "WAITING_FOR_RESULTS"
-      ? "border border-[#c4b5fd] bg-[#ede9fe] text-[#6d28d9]"
-      : "border border-[#d1d5db] bg-[#f3f4f6] text-[#111827]";
-
-  const urgencyInfo =
-    record.category === "TO_APPLY" && record.closingDateExact
-      ? getDeadlineUrgency(record.closingDateExact)
-      : record.category === "UPCOMING_EXAM" && record.examDateExact
-      ? getDeadlineUrgency(record.examDateExact)
-      : null;
-
-  const urgencyBadgeCls =
-    urgencyInfo?.urgency === "urgent"
-      ? "bg-[#ef4444] text-white"
-      : urgencyInfo?.urgency === "warning"
-      ? record.category === "UPCOMING_EXAM"
-        ? "bg-[#2563eb] text-white"
-        : "bg-[#f59e0b] text-white"
-      : "bg-[#e5e7eb] text-[#374151]";
-
   const metricTiles: Array<{ label: string; value: string }> = [
     { label: "Pay Level", value: record.payLevel?.trim() || "—" },
     { label: "Vacancies", value: record.vacancies?.trim() || "—" },
@@ -178,43 +152,8 @@ export function RecordDetailModal({
       <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#e5ddd2] bg-[#fcfaf7] text-[#111827] shadow-2xl">
         {/* Header */}
         <div className="border-b border-[#e9dfd2] bg-[#f7f2ea] px-5 py-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${categoryBadgeCls}`}
-              >
-                {CATEGORY_LABELS[record.category]}
-              </span>
-              {urgencyInfo && (
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${urgencyBadgeCls}`}
-                >
-                  {record.category === "UPCOMING_EXAM"
-                    ? urgencyInfo.label === "Closes today"
-                      ? "Exam today"
-                      : urgencyInfo.label.replace("Due in ", "In ")
-                    : urgencyInfo.label}
-                </span>
-              )}
-              {record.isArchived && (
-                <span className="rounded-full bg-[#fee2e2] px-2.5 py-0.5 text-[11px] font-semibold text-[#b91c1c]">
-                  Archived
-                </span>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close details"
-              className="rounded-lg p-1 text-[#6b7280] transition hover:bg-[#e9dfd2] hover:text-[#111827]"
-            >
-              <X size={18} />
-            </button>
-          </div>
-
-          {/* Institute + Post on same row, Archive & Delete icons on right end */}
-          <div className="mt-2.5 flex items-center justify-between gap-3">
+          {/* Institute + Post on same row, Archive & Delete icons + Close on right end */}
+          <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
               <h2
                 id="detail-modal-title"
@@ -222,9 +161,14 @@ export function RecordDetailModal({
               >
                 {record.institute}
               </h2>
-              <span className="text-sm font-medium text-[#4b5563]">
+              <span className="text-sm font-semibold text-[#4b5563]">
                 {record.post}
               </span>
+              {record.isArchived && (
+                <span className="rounded-full bg-[#fee2e2] px-2.5 py-0.5 text-[11px] font-semibold text-[#b91c1c]">
+                  Archived
+                </span>
+              )}
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5">
@@ -258,21 +202,29 @@ export function RecordDetailModal({
               >
                 <Trash2 size={15} />
               </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close details"
+                className="ml-1 rounded-lg p-1 text-[#6b7280] transition hover:bg-[#e9dfd2] hover:text-[#111827]"
+              >
+                <X size={18} />
+              </button>
             </div>
           </div>
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
-          {/* Single Compact Bar: Move to Upcoming Exam + Edit */}
+          {/* Single Compact Bar: Prominent Move Button + Edit */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               {!record.isArchived && record.category === "TO_APPLY" && (
                 <button
                   type="button"
                   onClick={() => onMove(record, "UPCOMING_EXAM")}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#dbeafe] px-3.5 py-2 text-xs font-semibold text-[#1e40af] transition hover:bg-[#bfdbfe]"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563eb] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#1d4ed8]"
                 >
-                  Move to Upcoming Exam <ArrowRight size={13} />
+                  Move to Upcoming Exam <ArrowRight size={14} />
                 </button>
               )}
 
@@ -280,9 +232,9 @@ export function RecordDetailModal({
                 <button
                   type="button"
                   onClick={() => onMove(record, "WAITING_FOR_RESULTS")}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#ede9fe] px-3.5 py-2 text-xs font-semibold text-[#5b21b6] transition hover:bg-[#ddd6fe]"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#7c3aed] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#6d28d9]"
                 >
-                  Move to Waiting for Results <ArrowRight size={13} />
+                  Move to Waiting for Results <ArrowRight size={14} />
                 </button>
               )}
 
@@ -316,7 +268,7 @@ export function RecordDetailModal({
                   onClose();
                   onEdit(record);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#111827] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-black"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#d1d5db] bg-white px-3.5 py-2 text-xs font-semibold text-[#111827] transition hover:bg-[#f3f4f6]"
               >
                 <Pencil size={13} /> Edit
               </button>
@@ -355,7 +307,7 @@ export function RecordDetailModal({
                 key={tile.label}
                 className="rounded-xl border border-[#e5ddd2] bg-white px-3.5 py-2.5"
               >
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6b7280]">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-[#374151]">
                   {tile.label}
                 </p>
                 <p className="mt-1 truncate text-sm font-bold text-[#111827]">
@@ -372,7 +324,7 @@ export function RecordDetailModal({
                 <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {scheduleFields.map((f) => (
                     <div key={f.label}>
-                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-[#6b7280]">
+                      <dt className="text-[11px] font-bold uppercase tracking-wide text-[#374151]">
                         {f.label}
                       </dt>
                       <dd className="mt-0.5 text-sm font-medium text-[#111827]">
@@ -388,7 +340,7 @@ export function RecordDetailModal({
                   key={f.label}
                   className="rounded-xl border border-[#eee8df] bg-[#faf7f1] p-3"
                 >
-                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-[#6b7280]">
+                  <dt className="text-[11px] font-bold uppercase tracking-wide text-[#374151]">
                     {f.label}
                   </dt>
                   <dd className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[#111827]">
@@ -411,7 +363,7 @@ export function RecordDetailModal({
               aria-expanded={historyOpen}
               className="flex w-full items-center justify-between px-4 py-3 text-left transition hover:bg-[#faf7f1]"
             >
-              <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#4b5563]">
+              <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#374151]">
                 <History size={14} />
                 Change History
                 {!loadingHistory && (

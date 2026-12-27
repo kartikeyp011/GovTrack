@@ -27,7 +27,7 @@ export function HistoryView({ history, loading, onRevert }: HistoryViewProps) {
   const [revertingId, setRevertingId] = useState<string | null>(null);
 
   return (
-    <section className="border border-[#B8AEA0] bg-white p-4 sm:p-6">
+    <section className="flex-1 bg-[#f8fafc] p-5 sm:p-7 lg:p-8">
       <div className="flex items-center justify-between border-b border-[#eee8df] pb-4">
         <div className="flex items-center gap-2.5">
           <History size={18} className="text-[#51483f]" />
@@ -55,7 +55,7 @@ export function HistoryView({ history, loading, onRevert }: HistoryViewProps) {
           </p>
         </div>
       ) : (
-        <div className="mt-4 divide-y divide-[#eee8df] border border-[#eee8df]">
+        <div className="mt-4 divide-y divide-[#eee8df] border border-[#e2e8f0] bg-white">
           {history.map((item) => {
             const canRevert =
               Boolean(onRevert) &&

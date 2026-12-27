@@ -130,79 +130,133 @@ export function CategoryView({
       ? CATEGORY_LABELS[category]
       : "Records";
 
-  const hasCompactHeader =
-    mode === "category" &&
-    (category === "TO_APPLY" || category === "UPCOMING_EXAM");
+  const isApplyPage = mode === "category" && category === "TO_APPLY";
+  const isExamPage = mode === "category" && category === "UPCOMING_EXAM";
+
+  const pageBgCls =
+    mode === "archive"
+      ? "bg-[#f5f5f4]"
+      : category === "TO_APPLY"
+      ? "bg-[#fefce8]"
+      : category === "UPCOMING_EXAM"
+      ? "bg-[#eff6ff]"
+      : category === "WAITING_FOR_RESULTS"
+      ? "bg-[#f5f3ff]"
+      : category === "DECLARED_RESULTS"
+      ? "bg-[#ecfdf5]"
+      : category === "NOTIFICATION_TO_COME"
+      ? "bg-[#fff7ed]"
+      : category === "REJECTED_POSTS"
+      ? "bg-[#fff1f2]"
+      : "bg-[#faf7f1]";
+
+  const countPillCls = isApplyPage
+    ? "bg-[#fef08a] text-[#854d0e]"
+    : isExamPage
+    ? "bg-[#dbeafe] text-[#1e40af]"
+    : "bg-white/80 text-[#374151]";
+
+  const tableHeadCls = isApplyPage
+    ? "border-b border-[#fde047] bg-[#fef9c3] text-[#713f12]"
+    : isExamPage
+    ? "border-b border-[#bfdbfe] bg-[#dbeafe] text-[#1e3a8a]"
+    : "border-b border-[#e3dcd2] bg-[#f7f2ea] text-[#665f56]";
+
+  const rowHoverCls = isApplyPage
+    ? "hover:bg-[#fefce8] focus:bg-[#fefce8]"
+    : isExamPage
+    ? "hover:bg-[#eff6ff] focus:bg-[#eff6ff]"
+    : "hover:bg-[#faf7f1] focus:bg-[#faf7f1]";
 
   return (
-    <section className="border border-[#B8AEA0] bg-white p-4 sm:p-6">
+    <section className={`flex-1 p-5 sm:p-7 lg:p-8 ${pageBgCls}`}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eee8df] pb-4">
-        <div className="flex items-center gap-3">
-          <h2 className="text-lg font-semibold text-[#292725]">{title}</h2>
-          <span className="bg-[#f2ece3] px-2.5 py-1 text-xs font-medium text-[#51483f]">
+        <div className="flex items-center gap-2.5">
+          {(isApplyPage || isExamPage) && (
+            <span
+              className={`h-5 w-1.5 rounded-full ${
+                isApplyPage ? "bg-[#eab308]" : "bg-[#3b82f6]"
+              }`}
+            />
+          )}
+          <h2 className="text-xl font-bold tracking-tight text-[#111827]">
+            {title}
+          </h2>
+          <span
+            className={`inline-flex h-6 min-w-[26px] items-center justify-center rounded-full px-2.5 text-xs font-bold tabular-nums ${countPillCls}`}
+          >
             {filtered.length}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {hasCompactHeader && (
-            <>
-              {searchOpen ? (
-                <label className="flex h-10 w-56 items-center gap-2 border border-[#D1D5DB] bg-[#faf7f1] px-3 sm:w-64">
-                  <Search size={15} className="shrink-0 text-[#4B5563]" />
-                  <input
-                    autoFocus
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Escape") {
-                        setSearch("");
-                        setSearchOpen(false);
-                      }
-                    }}
-                    placeholder={`Search ${title.toLowerCase()}...`}
-                    className="min-w-0 flex-1 bg-transparent text-xs text-[#292725] outline-none placeholder:text-[#756c61]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearch("");
-                      setSearchOpen(false);
-                    }}
-                    aria-label="Close search"
-                    className="text-[#4B5563] hover:text-black"
-                  >
-                    <X size={14} />
-                  </button>
-                </label>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setSearchOpen(true)}
-                  aria-label={`Search ${title.toLowerCase()}`}
-                  title={`Search ${title.toLowerCase()}`}
-                  className="flex h-10 w-10 items-center justify-center border border-[#D1D5DB] bg-[#faf7f1] text-[#374151] transition hover:bg-[#f2ece3]"
-                >
-                  <Search size={16} />
-                </button>
-              )}
-
-              <select
-                aria-label="Sort records"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortKey)}
-                className="h-10 border border-[#D1D5DB] bg-[#faf7f1] px-3 text-xs text-[#292725]"
+          {searchOpen ? (
+            <label className="flex h-10 w-56 items-center gap-2 border border-[#D1D5DB] bg-[#faf7f1] px-3 sm:w-64">
+              <Search size={15} className="shrink-0 text-[#4B5563]" />
+              <input
+                autoFocus
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setSearch("");
+                    setSearchOpen(false);
+                  }
+                }}
+                placeholder={`Search ${title.toLowerCase()}...`}
+                className="min-w-0 flex-1 bg-transparent text-xs text-[#292725] outline-none placeholder:text-[#756c61]"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setSearchOpen(false);
+                }}
+                aria-label="Close search"
+                className="text-[#4B5563] hover:text-black"
               >
-                {category === "TO_APPLY" ? (
-                  <option value="closingDateExact">Sort: Closing date</option>
-                ) : (
-                  <option value="examDateExact">Sort: Exam date</option>
-                )}
+                <X size={14} />
+              </button>
+            </label>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label={`Search ${title.toLowerCase()}`}
+              title={`Search ${title.toLowerCase()}`}
+              className="flex h-10 w-10 items-center justify-center border border-[#D1D5DB] bg-[#faf7f1] text-[#374151] transition hover:bg-[#f2ece3]"
+            >
+              <Search size={16} />
+            </button>
+          )}
+
+          <select
+            aria-label="Sort records"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as SortKey)}
+            className="h-10 border border-[#D1D5DB] bg-[#faf7f1] px-3 text-xs text-[#292725]"
+          >
+            {category === "TO_APPLY" ? (
+              <>
+                <option value="closingDateExact">Sort: Closing date</option>
                 <option value="institute">Sort: Institute (A–Z)</option>
                 <option value="updatedAt">Sort: Recently updated</option>
-              </select>
-            </>
-          )}
+              </>
+            ) : category === "UPCOMING_EXAM" ? (
+              <>
+                <option value="examDateExact">Sort: Exam date</option>
+                <option value="institute">Sort: Institute (A–Z)</option>
+                <option value="updatedAt">Sort: Recently updated</option>
+              </>
+            ) : (
+              <>
+                <option value="updatedAt">Sort: Recently updated</option>
+                <option value="institute">Sort: Institute (A–Z)</option>
+                <option value="closingDateExact">Sort: Closing date</option>
+                <option value="examDateExact">Sort: Exam date</option>
+              </>
+            )}
+          </select>
 
           {mode === "category" && category && (
             <button
@@ -215,43 +269,6 @@ export function CategoryView({
           )}
         </div>
       </div>
-
-      {/* Controls: Search, Sort (for other views) */}
-      {!hasCompactHeader && (
-        <div className="mt-4 flex flex-wrap items-center gap-2.5">
-          <label className="flex h-10 min-w-[220px] flex-1 items-center gap-2 border border-[#e3dcd2] bg-[#faf7f1] px-3">
-            <Search size={15} className="shrink-0 text-[#756c61]" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={`Search ${title.toLowerCase()}...`}
-              className="min-w-0 flex-1 bg-transparent text-xs text-[#292725] outline-none placeholder:text-[#827b73]"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch("")}
-                aria-label="Clear search"
-                className="text-[#827b73] hover:text-black"
-              >
-                <X size={14} />
-              </button>
-            )}
-          </label>
-
-          <select
-            aria-label="Sort records"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortKey)}
-            className="h-10 border border-[#e3dcd2] bg-[#faf7f1] px-3 text-xs text-[#292725]"
-          >
-            <option value="updatedAt">Sort: Recently updated</option>
-            <option value="institute">Sort: Institute (A–Z)</option>
-            <option value="closingDateExact">Sort: Closing date</option>
-            <option value="examDateExact">Sort: Exam date</option>
-          </select>
-        </div>
-      )}
 
       {/* Table / Empty / Loading */}
       {loading ? (
@@ -283,10 +300,10 @@ export function CategoryView({
           )}
         </div>
       ) : (
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-4 overflow-x-auto border border-[#e5ddd2]/80 bg-white/85">
           <table className="w-full min-w-[640px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-[#e3dcd2] bg-[#f7f2ea] text-xs font-semibold uppercase tracking-wider text-[#665f56]">
+              <tr className={`text-xs font-semibold uppercase tracking-wider ${tableHeadCls}`}>
                 <th className="px-3 py-3">Institute &amp; Post</th>
                 <th className="px-3 py-3">
                   {category === "TO_APPLY" || category === "UPCOMING_EXAM"
@@ -349,7 +366,7 @@ export function CategoryView({
                         onSelectRecord(rec);
                       }
                     }}
-                    className="cursor-pointer transition hover:bg-[#faf7f1] focus:bg-[#faf7f1] focus:outline-none"
+                    className={`cursor-pointer transition focus:outline-none ${rowHoverCls}`}
                   >
                     <td className="px-3 py-3">
                       <p className="font-semibold text-[#292725]">

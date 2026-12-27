@@ -102,3 +102,51 @@ model AppState {
   seedCompletedAt   DateTime?
   updatedAt         DateTime  @updatedAt
 }
+
+model UserProfile {
+  id                    String   @id @default("singleton")
+  fullName              String?
+  fatherName            String?
+  motherName            String?
+  dateOfBirth           String?
+  gender                String?
+  category              String?
+  nationality           String?
+  maritalStatus         String?
+  email                 String?
+  phone                 String?
+  alternatePhone        String?
+  aadharNumber          String?
+  panNumber             String?
+  passportNumber        String?
+  drivingLicenseNumber  String?
+  permanentAddress      String?
+  correspondenceAddress String?
+  district              String?
+  state                 String?
+  pincode               String?
+  class10Board          String?
+  class10School         String?
+  class10Year           String?
+  class10Percentage     String?
+  class10RollNumber     String?
+  class12Board          String?
+  class12School         String?
+  class12Year           String?
+  class12Percentage     String?
+  class12RollNumber     String?
+  gradDegree            String?
+  gradBranch            String?
+  gradUniversity        String?
+  gradYear              String?
+  gradPercentage        String?
+  postGradDetails       String?
+  skills                String?
+  experience            String?
+  bankAccountHolder     String?
+  bankName              String?
+  bankAccountNumber     String?
+  bankIfsc              String?
+  notes                 String?
+  updatedAt             DateTime @updatedAt
+}

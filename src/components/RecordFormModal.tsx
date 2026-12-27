@@ -221,9 +221,6 @@ export function RecordFormModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="record-form-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !saving) onClose();
-      }}
     >
       <div className="flex max-h-[92vh] w-full max-w-2xl flex-col border border-[#d7cbbd] bg-[#fcfaf7] text-[#292725] shadow-xl">
         <div className="flex items-center justify-between border-b border-[#e9dfd2] bg-[#f2ece3] px-5 py-4">
