@@ -161,11 +161,28 @@ export function GovTrackApp({
     text: string;
   } | null>(null);
 
+  useEffect(() => {
+    if (!banner) return;
+    const timer = window.setTimeout(() => {
+      setBanner(null);
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [banner]);
+
   const [formOpen, setFormOpen] = useState(false);
   const [formCategory, setFormCategory] =
     useState<RecordCategory>("TO_APPLY");
   const [editingRecord, setEditingRecord] = useState<RecordDTO | null>(null);
   const [detailRecord, setDetailRecord] = useState<RecordDTO | null>(null);
+  const [detailClosing, setDetailClosing] = useState(false);
+
+  const closeDetailGracefully = useCallback(() => {
+    setDetailClosing(true);
+    window.setTimeout(() => {
+      setDetailRecord(null);
+      setDetailClosing(false);
+    }, 200);
+  }, []);
   const [topCollapsed, setTopCollapsed] = useState(false);
   const [quickCredsTarget, setQuickCredsTarget] =
     useState<QuickCredentialsTarget | null>(null);
@@ -1690,7 +1707,8 @@ export function GovTrackApp({
 
       <RecordDetailModal
         record={detailRecord}
-        onClose={() => setDetailRecord(null)}
+        closing={detailClosing}
+        onClose={closeDetailGracefully}
         onEdit={openEditModal}
         onMove={handleMoveRecord}
         onArchive={handleArchiveRecord}
@@ -1726,7 +1744,7 @@ export function GovTrackApp({
         onClose={() => setMoveTarget(null)}
         onMoved={(updated, targetCategory) => {
           if (detailRecord?.id === updated.id) {
-            setDetailRecord(updated);
+            closeDetailGracefully();
           }
           setBanner({
             tone: "success",

@@ -24,6 +24,7 @@ import {
 
 interface RecordDetailModalProps {
   record: RecordDTO | null;
+  closing?: boolean;
   onClose: () => void;
   onEdit: (record: RecordDTO) => void;
   onMove: (record: RecordDTO, targetCategory: RecordCategory) => void;
@@ -35,6 +36,7 @@ interface RecordDetailModalProps {
 
 export function RecordDetailModal({
   record,
+  closing = false,
   onClose,
   onEdit,
   onMove,
@@ -141,15 +143,21 @@ export function RecordDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 sm:p-6"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 transition-opacity duration-200 sm:p-6 ${
+        closing ? "pointer-events-none opacity-0" : "opacity-100"
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="detail-modal-title"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && !closing) onClose();
       }}
     >
-      <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#e5ddd2] bg-[#fcfaf7] text-[#111827] shadow-2xl">
+      <div
+        className={`flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#e5ddd2] bg-[#fcfaf7] text-[#111827] shadow-2xl transition-all duration-200 ${
+          closing ? "scale-95 opacity-0" : "scale-100 opacity-100"
+        }`}
+      >
         {/* Header */}
         <div className="border-b border-[#e9dfd2] bg-[#f7f2ea] px-5 py-4">
           {/* Institute + Post on same row, Archive & Delete icons + Close on right end */}
