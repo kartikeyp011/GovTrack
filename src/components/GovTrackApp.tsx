@@ -1702,8 +1702,8 @@ export function GovTrackApp({
       <QuickCredentialsModal
         key={
           quickCredsTarget
-            ? `${quickCredsTarget.record.id}-${quickCredsTarget.focusField}`
-            : "closed"
+            ? `quick-${quickCredsTarget.record.id}-${quickCredsTarget.focusField}`
+            : "quick-closed"
         }
         target={quickCredsTarget}
         onClose={() => setQuickCredsTarget(null)}
@@ -1719,8 +1719,8 @@ export function GovTrackApp({
       <MoveRecordModal
         key={
           moveTarget
-            ? `${moveTarget.record.id}-${moveTarget.targetCategory}`
-            : "closed"
+            ? `move-${moveTarget.record.id}-${moveTarget.targetCategory}`
+            : "move-closed"
         }
         target={moveTarget}
         onClose={() => setMoveTarget(null)}
