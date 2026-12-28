@@ -768,7 +768,13 @@ export function GovTrackApp({
             : "border-white/70 bg-[#fcfaf7] text-[#292725]"
         }`}
       >
-        <aside className="hidden w-[78px] shrink-0 flex-col items-center border-r border-black/[0.045] py-7 sm:flex lg:w-[92px]">
+        <aside
+          className={`relative z-10 hidden w-[78px] shrink-0 flex-col items-center border-r py-7 sm:flex lg:w-[92px] ${
+            dark
+              ? "border-[#3a3632] bg-[#22201d] shadow-[2px_0_10px_rgba(0,0,0,0.25)]"
+              : "border-[#dcd2c4] bg-[#fcfaf7] shadow-[2px_0_10px_rgba(0,0,0,0.05)]"
+          }`}
+        >
           <button
             type="button"
             title="GovTrack Dashboard"
