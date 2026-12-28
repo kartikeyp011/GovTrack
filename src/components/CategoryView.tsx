@@ -47,7 +47,6 @@ interface CategoryViewProps {
 
 type SortKey =
   | "updatedAt"
-  | "institute"
   | "closingDateExact"
   | "examDateExact"
   | "expectedDate";
@@ -142,15 +141,14 @@ export function CategoryView({
       // Clipboard API unavailable
     }
   }
-  const [sortBy, setSortBy] = useState<SortKey>(() =>
+  const sortBy: SortKey =
     category === "TO_APPLY"
       ? "closingDateExact"
       : category === "UPCOMING_EXAM"
       ? "examDateExact"
       : category === "WAITING_FOR_RESULTS"
       ? "expectedDate"
-      : "updatedAt"
-  );
+      : "updatedAt";
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -179,9 +177,6 @@ export function CategoryView({
     });
 
     return [...list].sort((a, b) => {
-      if (sortBy === "institute") {
-        return a.institute.localeCompare(b.institute);
-      }
       if (sortBy === "closingDateExact") {
         const da = a.closingDateExact ?? "9999-99-99";
         const db = b.closingDateExact ?? "9999-99-99";
@@ -229,12 +224,6 @@ export function CategoryView({
       ? "bg-[#fff1f2]"
       : "bg-[#faf7f1]";
 
-  const countPillCls = isApplyPage
-    ? "bg-[#fef08a] text-[#854d0e]"
-    : isExamPage
-    ? "bg-[#dbeafe] text-[#1e40af]"
-    : "bg-white/80 text-[#374151]";
-
   const tableHeadCls = isApplyPage
     ? "border-b border-[#fde047] bg-[#fef9c3] text-[#713f12]"
     : isExamPage
@@ -249,28 +238,19 @@ export function CategoryView({
 
   return (
     <section className={`flex-1 p-5 sm:p-7 lg:p-8 ${pageBgCls}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eee8df] pb-4">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          {(isApplyPage || isExamPage) && (
-            <span
-              className={`h-5 w-1.5 rounded-full ${
-                isApplyPage ? "bg-[#eab308]" : "bg-[#3b82f6]"
-              }`}
-            />
-          )}
-          <h2 className="text-xl font-bold tracking-tight text-[#111827]">
+          <h2 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F172A]">
             {title}
           </h2>
-          <span
-            className={`inline-flex h-6 min-w-[26px] items-center justify-center rounded-full px-2.5 text-xs font-bold tabular-nums ${countPillCls}`}
-          >
+          <span className="text-lg font-semibold tabular-nums text-[#64748B]">
             {filtered.length}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {searchOpen ? (
-            <label className="flex h-10 w-56 items-center gap-2 border border-[#D1D5DB] bg-[#faf7f1] px-3 sm:w-64">
+            <label className="flex h-[38px] w-56 items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3 shadow-2xs sm:w-64 lg:w-[400px]">
               <Search size={15} className="shrink-0 text-[#4B5563]" />
               <input
                 autoFocus
@@ -283,7 +263,7 @@ export function CategoryView({
                   }
                 }}
                 placeholder={`Search ${title.toLowerCase()}...`}
-                className="min-w-0 flex-1 bg-transparent text-xs text-[#292725] outline-none placeholder:text-[#756c61]"
+                className="min-w-0 flex-1 bg-transparent text-xs text-[#0F172A] outline-none placeholder:text-[#64748B]"
               />
               <button
                 type="button"
@@ -292,7 +272,7 @@ export function CategoryView({
                   setSearchOpen(false);
                 }}
                 aria-label="Close search"
-                className="text-[#4B5563] hover:text-black"
+                className="text-[#4B5563] hover:text-[#0F172A]"
               >
                 <X size={14} />
               </button>
@@ -303,45 +283,11 @@ export function CategoryView({
               onClick={() => setSearchOpen(true)}
               aria-label={`Search ${title.toLowerCase()}`}
               title={`Search ${title.toLowerCase()}`}
-              className="flex h-10 w-10 items-center justify-center border border-[#D1D5DB] bg-[#faf7f1] text-[#374151] transition hover:bg-[#f2ece3]"
+              className="flex h-[38px] w-[38px] items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#334155] shadow-2xs transition hover:bg-[#F8FAFC]"
             >
               <Search size={16} />
             </button>
           )}
-
-          <select
-            aria-label="Sort records"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortKey)}
-            className="h-10 border border-[#D1D5DB] bg-[#faf7f1] px-3 text-xs text-[#292725]"
-          >
-            {category === "TO_APPLY" ? (
-              <>
-                <option value="closingDateExact">Sort: Closing date</option>
-                <option value="institute">Sort: Institute (A–Z)</option>
-                <option value="updatedAt">Sort: Recently updated</option>
-              </>
-            ) : category === "UPCOMING_EXAM" ? (
-              <>
-                <option value="examDateExact">Sort: Exam date</option>
-                <option value="institute">Sort: Institute (A–Z)</option>
-                <option value="updatedAt">Sort: Recently updated</option>
-              </>
-            ) : category === "WAITING_FOR_RESULTS" ? (
-              <>
-                <option value="expectedDate">Sort: Expected timeline</option>
-                <option value="institute">Sort: Institute (A–Z)</option>
-                <option value="updatedAt">Sort: Recently updated</option>
-              </>
-            ) : (
-              <>
-                <option value="updatedAt">Sort: Recently updated</option>
-                <option value="institute">Sort: Institute (A–Z)</option>
-                <option value="closingDateExact">Sort: Closing date</option>
-                <option value="examDateExact">Sort: Exam date</option>
-              </>
-            )}
-          </select>
 
           {mode === "category" &&
             (category === "UPCOMING_EXAM" ||
@@ -352,7 +298,7 @@ export function CategoryView({
                 onClick={() => onOpenGptCheck(category)}
                 aria-label="GPT Update Check"
                 title="GPT Update Check — Generate prompt & paste results"
-                className="flex h-10 w-10 items-center justify-center border border-[#D1D5DB] bg-[#faf7f1] text-[#111827] transition hover:bg-[#f2ece3]"
+                className="flex h-[38px] w-[38px] items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] shadow-2xs transition hover:bg-[#F8FAFC]"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -369,7 +315,7 @@ export function CategoryView({
             <button
               type="button"
               onClick={() => onAddNew(category)}
-              className="flex h-10 items-center gap-2 bg-[#111827] px-4 text-xs font-medium text-white hover:bg-black"
+              className="flex h-[38px] items-center gap-2 rounded-lg bg-[#0F172A] px-4 text-xs font-semibold text-white shadow-[0_2px_6px_rgba(15,23,42,0.15)] transition hover:-translate-y-0.5 hover:bg-[#1E293B]"
             >
               <Plus size={15} /> Add Record
             </button>
@@ -407,7 +353,7 @@ export function CategoryView({
           )}
         </div>
       ) : (
-        <div className="mt-4 overflow-x-auto border border-[#e5ddd2]/80 bg-white/85">
+        <div className="overflow-x-auto rounded-lg border border-[#E2E8F0] bg-white/90 shadow-xs">
           <table className="w-full min-w-[640px] border-collapse text-left text-sm">
             <thead>
               <tr className={`text-xs font-semibold uppercase tracking-wider ${tableHeadCls}`}>

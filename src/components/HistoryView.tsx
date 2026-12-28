@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { History, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import type { ChangeHistoryDTO, ChangeOperation } from "@/lib/types";
 
 interface HistoryViewProps {
@@ -28,13 +28,13 @@ export function HistoryView({ history, loading, onRevert }: HistoryViewProps) {
 
   return (
     <section className="flex-1 bg-[#f8fafc] p-5 sm:p-7 lg:p-8">
-      <div className="flex items-center justify-between border-b border-[#eee8df] pb-4">
+      <div className="mb-5 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <History size={18} className="text-[#51483f]" />
-          <h2 className="text-lg font-semibold text-[#292725]">
+          <span className="h-[22px] w-1 rounded-full bg-[#64748B]" />
+          <h2 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F172A]">
             Change History
           </h2>
-          <span className="bg-[#f2ece3] px-2.5 py-1 text-xs font-medium text-[#51483f]">
+          <span className="text-lg font-semibold tabular-nums text-[#64748B]">
             {history.length}
           </span>
         </div>

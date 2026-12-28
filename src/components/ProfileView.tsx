@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Copy, Save, UserCircle2 } from "lucide-react";
+import { Check, Copy, Save } from "lucide-react";
 
 type ProfileFields = {
   fullName: string;
@@ -256,11 +256,11 @@ export function ProfileView({ onSavedNotice }: ProfileViewProps) {
   return (
     <section className="flex-1 bg-[#fdf4ff] p-5 sm:p-7 lg:p-8">
       <form onSubmit={handleSave}>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f5d0fe] pb-4">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <UserCircle2 size={22} className="text-[#a21caf]" />
+            <span className="h-[22px] w-1 rounded-full bg-[#a21caf]" />
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-[#111827]">
+              <h2 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F172A]">
                 My Profile
               </h2>
               <p className="text-xs text-[#4b5563]">
@@ -272,7 +272,7 @@ export function ProfileView({ onSavedNotice }: ProfileViewProps) {
           <button
             type="submit"
             disabled={saving || loading}
-            className="inline-flex h-10 items-center gap-2 bg-[#111827] px-4 text-xs font-semibold text-white transition hover:bg-black disabled:opacity-60"
+            className="inline-flex h-[38px] items-center gap-2 rounded-lg bg-[#0F172A] px-4 text-xs font-semibold text-white shadow-[0_2px_6px_rgba(15,23,42,0.15)] transition hover:-translate-y-0.5 hover:bg-[#1E293B] disabled:opacity-60"
           >
             <Save size={15} />
             {saving ? "Saving..." : "Save Profile"}
