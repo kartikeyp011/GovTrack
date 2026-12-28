@@ -3,8 +3,15 @@
 import { useMemo, useState } from "react";
 import {
   AlertCircle,
+  Archive,
+  Ban,
+  Bell,
+  BriefcaseBusiness,
+  CalendarDays,
   Check,
+  CheckCircle2,
   Clock,
+  Clock3,
   ExternalLink,
   KeyRound,
   Pencil,
@@ -207,6 +214,28 @@ export function CategoryView({
   const isApplyPage = mode === "category" && category === "TO_APPLY";
   const isExamPage = mode === "category" && category === "UPCOMING_EXAM";
 
+  const headerBadge =
+    mode === "archive"
+      ? { Icon: Archive, cls: "bg-[#57534e] text-white" }
+      : category === "TO_APPLY"
+      ? {
+          Icon: BriefcaseBusiness,
+          cls: "border border-[#eab308]/60 bg-[#fde047] text-[#111827]",
+        }
+      : category === "UPCOMING_EXAM"
+      ? { Icon: CalendarDays, cls: "bg-[#2563eb] text-white" }
+      : category === "WAITING_FOR_RESULTS"
+      ? { Icon: Clock3, cls: "bg-[#6d28d9] text-white" }
+      : category === "DECLARED_RESULTS"
+      ? { Icon: CheckCircle2, cls: "bg-[#059669] text-white" }
+      : category === "NOTIFICATION_TO_COME"
+      ? { Icon: Bell, cls: "bg-[#ea580c] text-white" }
+      : category === "REJECTED_POSTS"
+      ? { Icon: Ban, cls: "bg-[#e11d48] text-white" }
+      : { Icon: BriefcaseBusiness, cls: "bg-[#334155] text-white" };
+
+  const HeaderIcon = headerBadge.Icon;
+
   const pageBgCls =
     mode === "archive"
       ? "bg-[#f5f5f4]"
@@ -239,8 +268,13 @@ export function CategoryView({
   return (
     <section className={`flex-1 p-5 sm:p-7 lg:p-8 ${pageBgCls}`}>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <h2 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F172A]">
+        <div className="flex items-center gap-3">
+          <span
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg shadow-2xs ${headerBadge.cls}`}
+          >
+            <HeaderIcon size={16} />
+          </span>
+          <h2 className="text-[26px] font-bold leading-tight tracking-[-0.025em] text-[#0F172A]">
             {title}
           </h2>
           <span className="text-lg font-semibold tabular-nums text-[#64748B]">

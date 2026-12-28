@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Copy, Save } from "lucide-react";
+import { Check, Copy, Save, UserCircle2 } from "lucide-react";
 
 type ProfileFields = {
   fullName: string;
@@ -257,10 +257,12 @@ export function ProfileView({ onSavedNotice }: ProfileViewProps) {
     <section className="flex-1 bg-[#fdf4ff] p-5 sm:p-7 lg:p-8">
       <form onSubmit={handleSave}>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span className="h-[22px] w-1 rounded-full bg-[#a21caf]" />
+          <div className="flex items-center gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#a21caf] text-white shadow-2xs">
+              <UserCircle2 size={17} />
+            </span>
             <div>
-              <h2 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F172A]">
+              <h2 className="text-[26px] font-bold leading-tight tracking-[-0.025em] text-[#0F172A]">
                 My Profile
               </h2>
               <p className="text-xs text-[#4b5563]">
