@@ -6,6 +6,11 @@ export interface GptDiffItem {
   field:
     | "examDate"
     | "duration"
+    | "payLevel"
+    | "vacancies"
+    | "fees"
+    | "syllabus"
+    | "notificationNumber"
     | "expectedDate"
     | "resultDate"
     | "result"
@@ -64,6 +69,16 @@ export function buildGptPrompt(
         `Exam:${formatDisplayDate(r.examDateExact, r.examDateText) || "TBA"}`
       );
       if (r.duration) parts.push(r.duration);
+      const missing: string[] = [];
+      if (!r.payLevel) missing.push("payLevel");
+      if (!r.vacancies) missing.push("vacancies");
+      if (!r.fees) missing.push("fees");
+      if (!r.duration) missing.push("duration");
+      if (!r.syllabus) missing.push("syllabus");
+      if (!r.notificationNumber) missing.push("notificationNumber");
+      if (missing.length > 0) {
+        parts.push(`[missing:${missing.join(",")}]`);
+      }
     } else {
       const exp =
         formatDisplayDate(r.expectedDateExact, r.expectedDateText) || "Unknown";
@@ -79,8 +94,8 @@ export function buildGptPrompt(
 
   if (category === "UPCOMING_EXAM") {
     return [
-      `Today: ${today}. Web-search ONLY for NEW exam dates, admit cards, duration/pattern updates, or postponements for these Indian govt/PSU exams (match exact cycle, ignore 2024/2025).`,
-      `Return ONLY a \`\`\`json array (skip or mark "no_change" if nothing new): [{"id":"...","status":"exam_date_announced|admit_card_out|exam_completed|no_change","examDate":"YYYY-MM-DD or short text","duration":"...","sourceUrl":"https://...","notes":"..."}]`,
+      `Today: ${today}. Web-search each Indian govt/PSU exam (exact cycle, ignore 2024/2025) to: (1) verify/confirm if the current Exam date is right or updated/postponed, and (2) fill any [missing:...] fields (payLevel, vacancies, fees, duration, concise syllabus, notificationNumber).`,
+      `Return ONLY a \`\`\`json array (skip or mark "no_change" if date is confirmed & nothing new): [{"id":"...","status":"exam_date_confirmed|exam_date_announced|admit_card_out|details_found|exam_completed|no_change","examDate":"YYYY-MM-DD or short text","duration":"...","payLevel":"...","vacancies":"...","fees":"...","syllabus":"short topic summary","notificationNumber":"...","sourceUrl":"https://...","notes":"..."}]`,
       `Records (id | institute | post | pay | notif | current):`,
       ...lines,
     ].join("\n");
@@ -216,6 +231,31 @@ export function parseGptJsonResponse(
         cleanStr(item.examDate)
       );
       addDiff("duration", "Duration", rec.duration, cleanStr(item.duration));
+      if (!rec.payLevel) {
+        addDiff("payLevel", "Pay Level", rec.payLevel, cleanStr(item.payLevel));
+      }
+      if (!rec.vacancies) {
+        addDiff(
+          "vacancies",
+          "Vacancies",
+          rec.vacancies,
+          cleanStr(item.vacancies)
+        );
+      }
+      if (!rec.fees) {
+        addDiff("fees", "Fees", rec.fees, cleanStr(item.fees));
+      }
+      if (!rec.syllabus) {
+        addDiff("syllabus", "Syllabus", rec.syllabus, cleanStr(item.syllabus));
+      }
+      if (!rec.notificationNumber) {
+        addDiff(
+          "notificationNumber",
+          "Notification No.",
+          rec.notificationNumber,
+          cleanStr(item.notificationNumber)
+        );
+      }
     } else {
       if (!hasExistingExpectedTimeline(rec)) {
         addDiff(
