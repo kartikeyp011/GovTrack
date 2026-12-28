@@ -54,6 +54,8 @@ import {
   type QuickCredentialsTarget,
 } from "@/components/QuickCredentialsModal";
 import { MoveRecordModal, type MoveTarget } from "@/components/MoveRecordModal";
+import { GptUpdateModal } from "@/components/GptUpdateModal";
+import { buildGptPrompt, type GptCheckCategory } from "@/lib/gptUpdates";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { NAV_PATHS, navKeyFromPathname, type NavKey } from "@/lib/routes";
 
@@ -187,6 +189,8 @@ export function GovTrackApp({
   const [quickCredsTarget, setQuickCredsTarget] =
     useState<QuickCredentialsTarget | null>(null);
   const [moveTarget, setMoveTarget] = useState<MoveTarget | null>(null);
+  const [gptCheckCategory, setGptCheckCategory] =
+    useState<GptCheckCategory | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<RecordDTO | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [excelStatus, setExcelStatus] = useState<{
@@ -351,6 +355,22 @@ export function GovTrackApp({
     setEditingRecord(record);
     setFormCategory(record.category);
     setFormOpen(true);
+  }
+
+  function handleOpenGptCheck(cat: GptCheckCategory) {
+    const prompt = buildGptPrompt(cat, activeRecords);
+    try {
+      void navigator.clipboard?.writeText(prompt);
+    } catch {
+      // Clipboard API unavailable
+    }
+    const encoded = encodeURIComponent(prompt);
+    const chatUrl =
+      encoded.length <= 6000
+        ? `https://chatgpt.com/?q=${encoded}`
+        : "https://chatgpt.com/";
+    window.open(chatUrl, "_blank", "noopener,noreferrer");
+    setGptCheckCategory(cat);
   }
 
   function handleMoveRecord(
@@ -1245,6 +1265,7 @@ export function GovTrackApp({
                 onQuickEditCredentials={(rec, focusField) =>
                   setQuickCredsTarget({ record: rec, focusField })
                 }
+                onOpenGptCheck={handleOpenGptCheck}
               />
             ) : active !== "DASHBOARD" ? (
               <CategoryView
@@ -1264,6 +1285,7 @@ export function GovTrackApp({
                 onQuickEditCredentials={(rec, focusField) =>
                   setQuickCredsTarget({ record: rec, focusField })
                 }
+                onOpenGptCheck={handleOpenGptCheck}
               />
             ) : (
               <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -1751,6 +1773,27 @@ export function GovTrackApp({
             text: `Moved "${updated.institute} — ${updated.post}" to ${CATEGORY_LABELS[targetCategory]}.`,
           });
           void loadAllData();
+        }}
+      />
+
+      <GptUpdateModal
+        key={gptCheckCategory ?? "gpt-closed"}
+        category={gptCheckCategory}
+        records={activeRecords}
+        onClose={() => setGptCheckCategory(null)}
+        onApplied={(updatedCount) => {
+          setBanner({
+            tone: updatedCount > 0 ? "success" : "info",
+            text:
+              updatedCount > 0
+                ? `Applied ${updatedCount} update${
+                    updatedCount === 1 ? "" : "s"
+                  } from ChatGPT.`
+                : "Applied 0 updates — ChatGPT reported no new changes.",
+          });
+          if (updatedCount > 0) {
+            void loadAllData();
+          }
         }}
       />
 
