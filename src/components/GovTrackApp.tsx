@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import {
   LayoutDashboard,
   Bell,
@@ -745,7 +746,7 @@ export function GovTrackApp({
     <main
       className={`relative ${
         isDashboard ? "min-h-screen lg:h-screen lg:overflow-hidden" : "min-h-screen"
-      } overflow-x-hidden ${
+      } overflow-x-clip ${
         dark ? "govtrack-dark bg-[#181715]" : "bg-[#fda4af]"
       } p-0 transition-colors`}
     >
@@ -760,101 +761,96 @@ export function GovTrackApp({
 
       <div
         className={`relative mx-auto flex ${
-          isDashboard ? "min-h-screen lg:h-full" : "min-h-screen"
-        } w-full max-w-none overflow-hidden border-0 ${
+          isDashboard
+            ? "min-h-screen overflow-hidden lg:h-full"
+            : "min-h-screen overflow-x-clip"
+        } w-full max-w-none border-0 ${
           dark
             ? "border-[#48443f] bg-[#22201d] text-[#f3eee8]"
             : "border-white/70 bg-[#fcfaf7] text-[#292725]"
         }`}
       >
         <aside
-          className={`relative z-10 hidden w-[78px] shrink-0 flex-col items-center border-r py-7 sm:flex lg:w-[92px] ${
+          className={`sticky top-0 z-10 hidden h-screen w-[78px] shrink-0 flex-col items-center justify-between border-r pb-3 pt-6 sm:flex sm:pb-4 sm:pt-7 lg:w-[92px] ${
             dark
               ? "border-[#3a3632] bg-[#22201d] shadow-[2px_0_10px_rgba(0,0,0,0.25)]"
               : "border-[#dcd2c4] bg-[#fcfaf7] shadow-[2px_0_10px_rgba(0,0,0,0.05)]"
           }`}
         >
-          <button
-            type="button"
-            title="GovTrack Dashboard"
-            aria-label="GovTrack Dashboard"
-            onClick={() => setActive("DASHBOARD")}
-            className="group flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#18181b] to-[#27272a] shadow-md ring-1 ring-black/10 transition hover:-translate-y-0.5 hover:shadow-lg"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              className="h-5 w-5"
-              aria-hidden="true"
+          <div className="mb-4 flex w-full shrink-0 flex-col items-center">
+            <button
+              type="button"
+              title="GovTrack Dashboard"
+              aria-label="GovTrack Dashboard"
+              onClick={() => setActive("DASHBOARD")}
+              className={`group flex h-10 w-11 items-center justify-center rounded-xl transition ${
+                dark ? "text-[#f3eee8]" : "text-[#18181b]"
+              }`}
             >
-              <path
-                d="M6.5 4.5V19.5"
-                stroke="#fcfaf7"
-                strokeWidth="2.6"
-                strokeLinecap="round"
+              <Image
+                src="/k-logo.png"
+                alt="GovTrack"
+                width={46}
+                height={46}
+                priority
+                className={`h-11 w-11 object-contain transition ${
+                  dark ? "brightness-0 invert opacity-95" : ""
+                }`}
               />
-              <path
-                d="M16.5 5L9.2 12L16.8 19.5"
-                stroke="#fcfaf7"
-                strokeWidth="2.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle cx="17.8" cy="5.2" r="1.8" fill="#34d399" />
-            </svg>
-          </button>
+            </button>
+          </div>
 
-          <div className="mt-8 flex flex-col items-center gap-1.5">
-            {navigation.map(({ key, label, icon: Icon }) => (
+          {navigation.map(({ key, label, icon: Icon }) => (
+            <div
+              key={key}
+              className={`flex w-full shrink-0 flex-col items-center ${
+                key === "PROFILE" ? "mt-4" : ""
+              }`}
+            >
               <button
-                key={key}
                 type="button"
                 title={label}
                 aria-label={label}
                 onClick={() => setActive(key)}
-                className={`group relative flex h-11 w-11 items-center justify-center rounded-xl transition ${
+                className={`group relative flex h-10 w-11 items-center justify-center rounded-xl transition ${
                   active === key
                     ? "bg-[#242321] text-white shadow-md"
                     : "text-[#81796f] hover:bg-[#f0e9df] hover:text-[#292725]"
                 }`}
               >
-                <Icon size={18} strokeWidth={1.8} />
-                {active === key && (
-                  <span className="absolute -left-[17px] h-5 w-[3px] rounded-full bg-[#a9e9d3]" />
-                )}
+                <Icon size={20} strokeWidth={1.8} />
                 <span className="pointer-events-none absolute left-[54px] z-30 hidden whitespace-nowrap rounded-lg bg-[#242321] px-3 py-2 text-xs text-white shadow-lg group-hover:block">
                   {label}
                 </span>
               </button>
-            ))}
-          </div>
+            </div>
+          ))}
 
-          <div className="mt-auto flex flex-col items-center gap-2">
-            <button
-              type="button"
-              title="Toggle light/dark appearance"
-              onClick={() => setDark(!dark)}
-              className={`flex h-11 w-11 items-center justify-center rounded-xl transition ${
-                dark
-                  ? "bg-[#242321] text-white"
-                  : "bg-[#f0e9df] text-[#655d53] hover:bg-[#e9dfd3]"
-              }`}
-            >
-              {dark ? <Moon size={18} /> : <Sun size={18} />}
-            </button>
-            <button
-              type="button"
-              title="Settings"
-              onClick={() => setActive("SETTINGS")}
-              className={`flex h-11 w-11 items-center justify-center rounded-xl transition ${
-                active === "SETTINGS"
-                  ? "bg-[#242321] text-white"
-                  : "text-[#81796f] hover:bg-[#f0e9df]"
-              }`}
-            >
-              <Settings size={18} />
-            </button>
-          </div>
+          <button
+            type="button"
+            title="Toggle light/dark appearance"
+            onClick={() => setDark(!dark)}
+            className={`flex h-10 w-11 shrink-0 items-center justify-center rounded-xl transition ${
+              dark
+                ? "bg-[#242321] text-white"
+                : "bg-[#f0e9df] text-[#655d53] hover:bg-[#e9dfd3]"
+            }`}
+          >
+            {dark ? <Moon size={20} /> : <Sun size={20} />}
+          </button>
+
+          <button
+            type="button"
+            title="Settings"
+            onClick={() => setActive("SETTINGS")}
+            className={`flex h-10 w-11 shrink-0 items-center justify-center rounded-xl transition ${
+              active === "SETTINGS"
+                ? "bg-[#242321] text-white"
+                : "text-[#81796f] hover:bg-[#f0e9df]"
+            }`}
+          >
+            <Settings size={20} />
+          </button>
         </aside>
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
