@@ -45,6 +45,7 @@ export interface RecordDTO {
   idUsed: string | null;
   notes: string | null;
   folderPath: string | null;
+  isDirectApply: boolean;
   isArchived: boolean;
   archivedAt: string | null;
   originalCategory: RecordCategory | null;

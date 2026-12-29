@@ -20,6 +20,7 @@ export interface FolderDocumentInspection {
   folderExists: boolean;
   hasApplicationForm: boolean;
   hasPaymentReceipt: boolean;
+  isDirectApply: boolean;
   isFree: boolean;
   receiptRequired: boolean;
   docStatus: DocumentStatus;
@@ -96,10 +97,12 @@ export async function ensureRecordFolder(record: {
 
 export async function inspectFolderDocuments(
   folderPath: string,
-  fees: string | null | undefined
+  fees: string | null | undefined,
+  isDirectApply = false
 ): Promise<FolderDocumentInspection> {
   const free = isFreeFee(fees);
   const receiptRequired = !free;
+  const formRequired = !isDirectApply;
   const folderName = path.basename(folderPath);
 
   let folderExists = false;
@@ -141,7 +144,7 @@ export async function inspectFolderDocuments(
     folderExists = false;
   }
 
-  const missingForm = !hasApplicationForm;
+  const missingForm = formRequired && !hasApplicationForm;
   const missingReceipt = receiptRequired && !hasPaymentReceipt;
 
   let docStatus: DocumentStatus = "complete";
@@ -159,6 +162,7 @@ export async function inspectFolderDocuments(
     folderExists,
     hasApplicationForm,
     hasPaymentReceipt,
+    isDirectApply,
     isFree: free,
     receiptRequired,
     docStatus,

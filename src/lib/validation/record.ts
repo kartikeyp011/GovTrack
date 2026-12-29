@@ -144,6 +144,7 @@ export const createRecordInputSchema = z.object({
     .nullish()
     .transform((v) => (v && v.length > 0 ? v : null)),
   notes: optionalMultilineString(10000),
+  isDirectApply: z.boolean().optional(),
 });
 
 export const updateRecordInputSchema = createRecordInputSchema.partial();

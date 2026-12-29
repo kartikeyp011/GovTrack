@@ -44,6 +44,7 @@ interface FormState {
   password: string;
   idUsed: string;
   notes: string;
+  isDirectApply: boolean;
 }
 
 function toInitialState(
@@ -75,6 +76,7 @@ function toInitialState(
       password: "",
       idUsed: "",
       notes: "",
+      isDirectApply: false,
     };
   }
   return {
@@ -101,6 +103,7 @@ function toInitialState(
     password: record.password ?? "",
     idUsed: record.idUsed ?? "",
     notes: record.notes ?? "",
+    isDirectApply: record.isDirectApply ?? false,
   };
 }
 
@@ -588,6 +591,19 @@ export function RecordFormModal({
                   ))}
                 </select>
               </div>
+            </div>
+            <div className="mt-3">
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#39352f]">
+                <input
+                  type="checkbox"
+                  checked={form.isDirectApply}
+                  onChange={(e) =>
+                    updateField("isDirectApply", e.target.checked)
+                  }
+                  className="h-4 w-4 accent-[#242321]"
+                />
+                Applied via resume / email (no application form needed)
+              </label>
             </div>
             <div className="mt-3">
               <label className={labelCls}>Notes</label>

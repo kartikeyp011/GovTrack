@@ -388,6 +388,13 @@ export function DocumentsView({
                         >
                           <CheckCircle2 size={18} />
                         </span>
+                      ) : item.isDirectApply ? (
+                        <span
+                          title="Applied via resume / email — no application form needed"
+                          className="inline-block border border-[#e2e8f0] bg-[#f8fafc] px-2 py-0.5 text-[10px] font-semibold text-[#475569]"
+                        >
+                          Direct (N/A)
+                        </span>
                       ) : (
                         <span
                           title="Application Form.pdf missing"

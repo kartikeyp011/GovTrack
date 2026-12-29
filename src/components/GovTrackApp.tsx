@@ -194,7 +194,7 @@ export function GovTrackApp({
       setDetailClosing(false);
     }, 200);
   }, []);
-  const [topCollapsed, setTopCollapsed] = useState(false);
+  const [topCollapsed, setTopCollapsed] = useState(true);
   const [quickCredsTarget, setQuickCredsTarget] =
     useState<QuickCredentialsTarget | null>(null);
   const [moveTarget, setMoveTarget] = useState<MoveTarget | null>(null);

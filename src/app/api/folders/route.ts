@@ -39,6 +39,7 @@ export async function GET() {
         post: true,
         fees: true,
         folderPath: true,
+        isDirectApply: true,
       },
       orderBy: [{ institute: "asc" }, { post: "asc" }],
     });
@@ -46,7 +47,11 @@ export async function GET() {
     const items: DocumentAuditItem[] = await Promise.all(
       records.map(async (rec) => {
         const targetPath = resolveRecordFolderPath(rec);
-        const inspection = await inspectFolderDocuments(targetPath, rec.fees);
+        const inspection = await inspectFolderDocuments(
+          targetPath,
+          rec.fees,
+          rec.isDirectApply
+        );
         return {
           id: rec.id,
           category: rec.category,

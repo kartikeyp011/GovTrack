@@ -215,6 +215,7 @@ export async function createRecord(
         password: input.password ?? null,
         idUsed: input.idUsed ?? null,
         notes: input.notes ?? null,
+        isDirectApply: input.isDirectApply ?? false,
         isSeedData: options.isSeedData ?? false,
       },
     });
@@ -254,6 +255,7 @@ const TRACKED_DIFF_FIELDS: Array<keyof RecruitmentRecord> = [
   "password",
   "idUsed",
   "notes",
+  "isDirectApply",
 ];
 
 export async function updateRecord(
@@ -322,6 +324,9 @@ export async function updateRecord(
     ...(input.password !== undefined ? { password: input.password } : {}),
     ...(input.idUsed !== undefined ? { idUsed: input.idUsed } : {}),
     ...(input.notes !== undefined ? { notes: input.notes } : {}),
+    ...(input.isDirectApply !== undefined
+      ? { isDirectApply: input.isDirectApply }
+      : {}),
   };
 
   return prisma.$transaction(async (tx) => {

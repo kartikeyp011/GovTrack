@@ -64,6 +64,7 @@ model RecruitmentRecord {
   idUsed             String?
   notes              String?
   folderPath         String?
+  isDirectApply      Boolean         @default(false)
 
   isArchived         Boolean         @default(false)
   archivedAt         DateTime?
