@@ -109,6 +109,48 @@ export function buildGptPrompt(
   ].join("\n");
 }
 
+export function buildExamApplyGuidePrompt(record: RecordDTO): string {
+  const details = [
+    `Exam/Recruitment: ${record.institute} — ${record.post}`,
+    record.notificationNumber
+      ? `Notification No.: ${record.notificationNumber}`
+      : null,
+    record.payLevel ? `Pay Level: ${record.payLevel}` : null,
+    record.notificationUrl
+      ? `Notification URL: ${record.notificationUrl}`
+      : null,
+    record.applicationUrl
+      ? `Application URL: ${record.applicationUrl}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return [
+    `Guide me step by step on how to apply for this Indian government/PSU exam, including:`,
+    `1. Official application portal & registration steps`,
+    `2. Eligibility, age limit & qualification check`,
+    `3. Documents, photo/signature size & format requirements`,
+    `4. Fee payment & final submission checklist`,
+    ``,
+    details,
+  ].join("\n");
+}
+
+export function openChatGptWithPrompt(prompt: string): void {
+  try {
+    void navigator.clipboard?.writeText(prompt);
+  } catch {
+    // Clipboard API unavailable
+  }
+  const encoded = encodeURIComponent(prompt);
+  const chatUrl =
+    encoded.length <= 6000
+      ? `https://chatgpt.com/?q=${encoded}`
+      : "https://chatgpt.com/";
+  window.open(chatUrl, "_blank", "noopener,noreferrer");
+}
+
 function isValidHttpUrl(val: unknown): val is string {
   if (typeof val !== "string" || !val.trim()) return false;
   try {

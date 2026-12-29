@@ -55,7 +55,13 @@ import {
 } from "@/components/QuickCredentialsModal";
 import { MoveRecordModal, type MoveTarget } from "@/components/MoveRecordModal";
 import { GptUpdateModal } from "@/components/GptUpdateModal";
-import { buildGptPrompt, type GptCheckCategory } from "@/lib/gptUpdates";
+import {
+  buildExamApplyGuidePrompt,
+  buildGptPrompt,
+  openChatGptWithPrompt,
+  type GptCheckCategory,
+} from "@/lib/gptUpdates";
+import { OpenAiIcon } from "@/components/OpenAiIcon";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { NAV_PATHS, navKeyFromPathname, type NavKey } from "@/lib/routes";
 
@@ -358,18 +364,7 @@ export function GovTrackApp({
   }
 
   function handleOpenGptCheck(cat: GptCheckCategory) {
-    const prompt = buildGptPrompt(cat, activeRecords);
-    try {
-      void navigator.clipboard?.writeText(prompt);
-    } catch {
-      // Clipboard API unavailable
-    }
-    const encoded = encodeURIComponent(prompt);
-    const chatUrl =
-      encoded.length <= 6000
-        ? `https://chatgpt.com/?q=${encoded}`
-        : "https://chatgpt.com/";
-    window.open(chatUrl, "_blank", "noopener,noreferrer");
+    openChatGptWithPrompt(buildGptPrompt(cat, activeRecords));
     setGptCheckCategory(cat);
   }
 
@@ -1576,6 +1571,20 @@ export function GovTrackApp({
                                     {vacText}
                                   </span>
                                 </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openChatGptWithPrompt(
+                                      buildExamApplyGuidePrompt(item)
+                                    );
+                                  }}
+                                  aria-label={`Ask ChatGPT how to apply for ${item.institute} ${item.post}`}
+                                  title="Ask ChatGPT step-by-step guide to apply"
+                                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#fde047] bg-white text-[#111827] shadow-2xs transition hover:bg-[#fef9c3]"
+                                >
+                                  <OpenAiIcon className="h-4 w-4" />
+                                </button>
                               </div>
                             </div>
                           );

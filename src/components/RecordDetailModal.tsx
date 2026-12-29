@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronRight,
   ExternalLink,
+  Eye,
   History,
   Pencil,
   RotateCcw,
@@ -21,6 +22,11 @@ import {
   type RecordCategory,
   type RecordDTO,
 } from "@/lib/types";
+import {
+  buildExamApplyGuidePrompt,
+  openChatGptWithPrompt,
+} from "@/lib/gptUpdates";
+import { OpenAiIcon } from "@/components/OpenAiIcon";
 
 interface RecordDetailModalProps {
   record: RecordDTO | null;
@@ -52,6 +58,7 @@ export function RecordDetailModal({
   const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(
     null
   );
+  const [showAllDetailsId, setShowAllDetailsId] = useState<string | null>(null);
   const [revertingId, setRevertingId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -92,6 +99,7 @@ export function RecordDetailModal({
   const loadingHistory = loadedHistory?.recordId !== record.id;
   const history = loadedHistory?.recordId === record.id ? loadedHistory.items : [];
   const historyOpen = expandedHistoryId === record.id;
+  const showAllDetails = showAllDetailsId === record.id;
 
   const metricTiles: Array<{ label: string; value: string }> = [
     { label: "Pay Level", value: record.payLevel?.trim() || "—" },
@@ -105,7 +113,10 @@ export function RecordDetailModal({
     },
   ];
 
-  const scheduleFields: Array<{ label: string; value: string | null }> = [
+  const allScheduleFields: Array<{ label: string; value: string | null }> = [
+    ...(showAllDetails
+      ? [{ label: "Current Section", value: CATEGORY_LABELS[record.category] }]
+      : []),
     { label: "Notification PDF No.", value: record.notificationNumber },
     { label: "User ID", value: record.userId },
     { label: "Password", value: record.password },
@@ -132,14 +143,28 @@ export function RecordDetailModal({
       label: "Result Date",
       value: formatDisplayDate(record.resultDateExact, record.resultDateText) || null,
     },
-  ].filter((f) => f.value && f.value.trim().length > 0);
+    ...(showAllDetails
+      ? [
+          { label: "Notification PDF Link", value: record.notificationUrl },
+          { label: "Application Portal Link", value: record.applicationUrl },
+        ]
+      : []),
+  ];
 
-  const multilineFields: Array<{ label: string; value: string | null }> = [
+  const scheduleFields = showAllDetails
+    ? allScheduleFields
+    : allScheduleFields.filter((f) => f.value && f.value.trim().length > 0);
+
+  const allMultilineFields: Array<{ label: string; value: string | null }> = [
     { label: "Result", value: record.result },
     { label: "Rejection Reason", value: record.rejectionReason },
     { label: "Syllabus", value: record.syllabus },
     { label: "Notes", value: record.notes },
-  ].filter((f) => f.value && f.value.trim().length > 0);
+  ];
+
+  const multilineFields = showAllDetails
+    ? allMultilineFields
+    : allMultilineFields.filter((f) => f.value && f.value.trim().length > 0);
 
   return (
     <div
@@ -280,6 +305,43 @@ export function RecordDetailModal({
               >
                 <Pencil size={13} /> Edit
               </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setShowAllDetailsId((prev) =>
+                    prev === record.id ? null : record.id
+                  )
+                }
+                title={showAllDetails ? "Back to Default" : "See All Details"}
+                aria-label={
+                  showAllDetails ? "Back to Default" : "See All Details"
+                }
+                className={`flex h-9 w-9 items-center justify-center rounded-xl border transition ${
+                  showAllDetails
+                    ? "border-[#111827] bg-[#111827] text-white hover:bg-black"
+                    : "border-[#d1d5db] bg-white text-[#374151] hover:bg-[#f3f4f6] hover:text-[#111827]"
+                }`}
+              >
+                {showAllDetails ? (
+                  <RotateCcw size={15} />
+                ) : (
+                  <Eye size={15} />
+                )}
+              </button>
+              {record.category === "TO_APPLY" && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    openChatGptWithPrompt(buildExamApplyGuidePrompt(record))
+                  }
+                  title="Ask ChatGPT step-by-step guide to apply"
+                  aria-label="Ask ChatGPT step-by-step guide to apply"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#d1d5db] bg-white text-[#111827] transition hover:bg-[#f3f4f6]"
+                >
+                  <OpenAiIcon className="h-4 w-4" />
+                </button>
+              )}
             </div>
 
             {(record.notificationUrl || record.applicationUrl) && (
@@ -304,7 +366,7 @@ export function RecordDetailModal({
                     Apply Portal <ExternalLink size={12} />
                   </a>
                 )}
-              </div>
+            </div>
             )}
           </div>
 
@@ -321,7 +383,7 @@ export function RecordDetailModal({
                 <p className="mt-1 truncate text-sm font-bold text-[#111827]">
                   {tile.value}
                 </p>
-              </div>
+            </div>
             ))}
           </div>
 
@@ -335,10 +397,10 @@ export function RecordDetailModal({
                       <dt className="text-[11px] font-bold uppercase tracking-wide text-[#374151]">
                         {f.label}
                       </dt>
-                      <dd className="mt-0.5 text-sm font-medium text-[#111827]">
-                        {f.value}
+                      <dd className="mt-0.5 break-all text-sm font-medium text-[#111827]">
+                        {f.value?.trim() || "—"}
                       </dd>
-                    </div>
+            </div>
                   ))}
                 </dl>
               )}
@@ -352,9 +414,9 @@ export function RecordDetailModal({
                     {f.label}
                   </dt>
                   <dd className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[#111827]">
-                    {f.value}
+                    {f.value?.trim() || "—"}
                   </dd>
-                </div>
+            </div>
               ))}
             </div>
           )}
@@ -454,8 +516,8 @@ export function RecordDetailModal({
                                     : "Revert"}
                                 </button>
                               )}
-                            </div>
-                          </div>
+            </div>
+            </div>
                           <p className="mt-0.5 text-xs text-[#4b5563]">
                             {h.summary}
                           </p>
@@ -464,7 +526,7 @@ export function RecordDetailModal({
                     })}
                   </ul>
                 )}
-              </div>
+            </div>
             )}
           </div>
 
