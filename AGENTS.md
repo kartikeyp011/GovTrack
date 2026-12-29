@@ -30,7 +30,7 @@ Before editing code, always read:
 Also read relevant Next.js 16 guides in `node_modules/next/dist/docs/` before writing App Router or server code.
 
 ## 2. Project Purpose & Stack
-**GovTrack** is a local-first personal government recruitment & exam tracker.
+**GovTrack** is a private, single-user, local-only personal government recruitment & exam tracker (no auth or multi-user security features required).
 - **Stack:** Next.js `16.5.3` (App Router), React `19.3.1`, TypeScript `5.9.3`, Tailwind CSS `4.3.3`, Prisma `6.19.3`, SQLite.
 - **Design Identity:** Pastel pink outer background (`#f1c5c2`), cream workspace (`#fcfaf7`), pastel cards, left icon sidebar, and global square corners (`* { border-radius: 0 !important; }` in `src/app/globals.css`). Preserve this design.
 

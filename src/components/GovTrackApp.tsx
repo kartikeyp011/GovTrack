@@ -30,6 +30,7 @@ import {
   Check,
   UserCircle2,
   ChevronRight,
+  FolderOpen,
 } from "lucide-react";
 import {
   CATEGORY_LABELS,
@@ -47,6 +48,7 @@ import { CategoryView } from "@/components/CategoryView";
 import { DashboardCalendar } from "@/components/DashboardCalendar";
 import { HistoryView } from "@/components/HistoryView";
 import { ProfileView } from "@/components/ProfileView";
+import { DocumentsView } from "@/components/DocumentsView";
 import { RecordFormModal } from "@/components/RecordFormModal";
 import { RecordDetailModal } from "@/components/RecordDetailModal";
 import {
@@ -81,6 +83,7 @@ const navigation: Array<{
     icon: Bell,
   },
   { key: "REJECTED_POSTS", label: "Rejected / Ineligible", icon: Ban },
+  { key: "DOCUMENTS", label: "Documents", icon: FolderOpen },
   { key: "ARCHIVE", label: "Archive", icon: Archive },
   { key: "HISTORY", label: "Change History", icon: History },
   { key: "PROFILE", label: "My Profile", icon: UserCircle2 },
@@ -728,6 +731,7 @@ export function GovTrackApp({
 
   const defaultAddCategory: RecordCategory =
     active !== "DASHBOARD" &&
+    active !== "DOCUMENTS" &&
     active !== "ARCHIVE" &&
     active !== "HISTORY" &&
     active !== "PROFILE" &&
@@ -1238,6 +1242,12 @@ export function GovTrackApp({
                   </div>
                 </section>
               </div>
+            ) : active === "DOCUMENTS" ? (
+              <DocumentsView
+                records={activeRecords}
+                onSelectRecord={setDetailRecord}
+                onNotice={(tone, text) => setBanner({ tone, text })}
+              />
             ) : active === "PROFILE" ? (
               <ProfileView
                 onSavedNotice={(text) =>

@@ -44,6 +44,7 @@ export interface RecordDTO {
   password: string | null;
   idUsed: string | null;
   notes: string | null;
+  folderPath: string | null;
   isArchived: boolean;
   archivedAt: string | null;
   originalCategory: RecordCategory | null;

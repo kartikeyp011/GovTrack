@@ -63,6 +63,7 @@ model RecruitmentRecord {
   password           String?
   idUsed             String?
   notes              String?
+  folderPath         String?
 
   isArchived         Boolean         @default(false)
   archivedAt         DateTime?

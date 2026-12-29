@@ -3,6 +3,7 @@ import type { RecordCategory } from "@/lib/types";
 export type NavKey =
   | "DASHBOARD"
   | RecordCategory
+  | "DOCUMENTS"
   | "ARCHIVE"
   | "HISTORY"
   | "PROFILE"
@@ -16,6 +17,7 @@ export const NAV_PATHS: Record<NavKey, string> = {
   DECLARED_RESULTS: "/declared-results",
   NOTIFICATION_TO_COME: "/notifications",
   REJECTED_POSTS: "/rejected",
+  DOCUMENTS: "/documents",
   ARCHIVE: "/archive",
   HISTORY: "/history",
   PROFILE: "/profile",
@@ -29,6 +31,7 @@ export const SLUG_TO_NAV: Record<string, NavKey> = {
   "declared-results": "DECLARED_RESULTS",
   notifications: "NOTIFICATION_TO_COME",
   rejected: "REJECTED_POSTS",
+  documents: "DOCUMENTS",
   archive: "ARCHIVE",
   history: "HISTORY",
   profile: "PROFILE",

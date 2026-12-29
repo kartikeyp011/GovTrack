@@ -4,11 +4,14 @@ import { useEffect, useState } from "react";
 import {
   Archive,
   ArrowRight,
+  Check,
   ChevronDown,
   ChevronRight,
   ExternalLink,
   Eye,
+  FolderOpen,
   History,
+  Loader2,
   Pencil,
   RotateCcw,
   Trash2,
@@ -60,6 +63,10 @@ export function RecordDetailModal({
   );
   const [showAllDetailsId, setShowAllDetailsId] = useState<string | null>(null);
   const [revertingId, setRevertingId] = useState<string | null>(null);
+  const [folderStatus, setFolderStatus] = useState<{
+    recordId: string;
+    state: "opening" | "opened" | "error";
+  } | null>(null);
 
   useEffect(() => {
     if (!record) return;
@@ -329,6 +336,84 @@ export function RecordDetailModal({
                   <Eye size={15} />
                 )}
               </button>
+              {record.category !== "REJECTED_POSTS" && (() => {
+                const state =
+                  folderStatus?.recordId === record.id
+                    ? folderStatus.state
+                    : "idle";
+                return (
+                  <button
+                    type="button"
+                    disabled={state === "opening"}
+                    onClick={async () => {
+                      const targetId = record.id;
+                      setFolderStatus({ recordId: targetId, state: "opening" });
+                      try {
+                        const res = await fetch(
+                          `/api/records/${targetId}/open-folder`,
+                          { method: "POST" }
+                        );
+                        if (!res.ok) throw new Error("Failed");
+                        setFolderStatus({ recordId: targetId, state: "opened" });
+                        window.setTimeout(() => {
+                          setFolderStatus((prev) =>
+                            prev?.recordId === targetId &&
+                            prev.state === "opened"
+                              ? null
+                              : prev
+                          );
+                        }, 2000);
+                      } catch {
+                        setFolderStatus({ recordId: targetId, state: "error" });
+                        window.setTimeout(() => {
+                          setFolderStatus((prev) =>
+                            prev?.recordId === targetId &&
+                            prev.state === "error"
+                              ? null
+                              : prev
+                          );
+                        }, 2000);
+                      }
+                    }}
+                    title={
+                      state === "opened"
+                        ? "Folder opened"
+                        : state === "error"
+                        ? "Could not open folder"
+                        : record.folderPath
+                        ? `Open folder: ${record.folderPath}`
+                        : "Open job folder in File Explorer"
+                    }
+                    aria-label={
+                      state === "opened"
+                        ? "Folder opened"
+                        : state === "error"
+                        ? "Could not open folder"
+                        : "Open job folder in File Explorer"
+                    }
+                    className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border transition duration-150 active:scale-95 disabled:cursor-wait ${
+                      state === "opened"
+                        ? "border-[#16a34a] bg-[#16a34a] text-white"
+                        : state === "error"
+                        ? "border-[#dc2626] bg-[#fef2f2] text-[#dc2626]"
+                        : state === "opening"
+                        ? "border-[#16a34a] bg-[#bbf7d0] text-[#14532d]"
+                        : "border-[#86efac] bg-[#f0fdf4] text-[#166534] hover:bg-[#dcfce7]"
+                    }`}
+                  >
+                    {state === "opening" ? (
+                      <Loader2 size={15} className="animate-spin" />
+                    ) : state === "opened" ? (
+                      <Check size={15} />
+                    ) : state === "error" ? (
+                      <X size={15} />
+                    ) : (
+                      <FolderOpen size={15} />
+                    )}
+                  </button>
+                );
+              })()}
+
               {record.category === "TO_APPLY" && (
                 <button
                   type="button"

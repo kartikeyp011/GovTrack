@@ -12,6 +12,9 @@ import {
   recordCategorySchema,
 } from "@/lib/validation/record";
 import { syncExcelWorkbook } from "@/lib/excel/workbook";
+import { ensureRecordFolder } from "@/lib/folders";
+import { prisma } from "@/lib/db";
+import { RecordCategory } from "@/generated/prisma/enums";
 
 const SORT_FIELDS = new Set<SortField>([
   "updatedAt",
@@ -67,7 +70,19 @@ export async function POST(request: NextRequest) {
     const parsed = createRequestSchema.parse(body);
     const { confirmDuplicate, ...recordInput } = parsed;
 
-    const record = await createRecord(recordInput, { confirmDuplicate });
+    const created = await createRecord(recordInput, { confirmDuplicate });
+    let record = created;
+    if (created.category !== RecordCategory.REJECTED_POSTS) {
+      try {
+        const folderPath = await ensureRecordFolder(created);
+        record = await prisma.recruitmentRecord.update({
+          where: { id: created.id },
+          data: { folderPath },
+        });
+      } catch (err) {
+        console.error("Auto-create folder failed:", err);
+      }
+    }
     const excelSync = await syncExcelWorkbook();
     return NextResponse.json({ record, excelSync }, { status: 201 });
   } catch (error) {
