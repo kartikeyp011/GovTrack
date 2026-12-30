@@ -54,72 +54,488 @@ td {
   border-radius: 0;
 }
 
-/* Full dark mode support when .govtrack-dark is active */
-.govtrack-dark .bg-white {
-  background-color: #2a2824 !important;
+/* ==========================================================================
+   Soft Charcoal Dark Mode Theme (strictly scoped to .govtrack-dark)
+   High-visibility 3-tier elevation:
+   Sidebar: #181a1f · Canvas: #1e2127 · Cards: #262a32 · Nested/Inputs: #2e333d
+   Borders: #383e4a · Text: #f5f7fa / #cbd2dc / #9aa3b2
+   Light mode is 100% untouched.
+   ========================================================================== */
+
+.govtrack-dark {
+  color-scheme: dark;
+  color: #f5f7fa;
 }
 
+/* Primary elevated card surfaces (tables, panels, modals, white boxes) */
+.govtrack-dark .bg-white,
+.govtrack-dark .bg-white\/90,
+.govtrack-dark .bg-white\/80,
+.govtrack-dark .bg-white\/70 {
+  background-color: #262a32 !important;
+}
+
+/* Base charcoal canvas */
 .govtrack-dark .bg-\[\#fcfaf7\],
 .govtrack-dark .bg-\[\#faf7f1\],
-.govtrack-dark .bg-\[\#f7f2ea\] {
-  background-color: #23211e !important;
+.govtrack-dark .bg-\[\#f7f2ea\],
+.govtrack-dark .bg-\[\#f8fafc\],
+.govtrack-dark .bg-\[\#F8FAFC\],
+.govtrack-dark .bg-\[\#f5f5f4\],
+.govtrack-dark .bg-\[\#f1f5f9\],
+.govtrack-dark .bg-\[\#f9fafb\] {
+  background-color: #1e2127 !important;
 }
 
-.govtrack-dark .hover\:bg-\[\#f2ece3\]:hover {
-  background-color: #2f2c27 !important;
-}
-
+/* Subtle nested controls / secondary chips */
 .govtrack-dark .bg-\[\#f1ece3\],
-.govtrack-dark .bg-\[\#f2ece3\] {
-  background-color: #322f2a !important;
+.govtrack-dark .bg-\[\#f2ece3\],
+.govtrack-dark .bg-\[\#f0e9df\],
+.govtrack-dark .bg-\[\#e9dfd2\],
+.govtrack-dark .bg-\[\#e8dfd2\],
+.govtrack-dark .bg-\[\#e7dfd3\],
+.govtrack-dark .bg-\[\#eae1d6\],
+.govtrack-dark .bg-\[\#f3f4f6\],
+.govtrack-dark .bg-\[\#e2e8f0\],
+.govtrack-dark .bg-\[\#E5E7EB\] {
+  background-color: #2e333d !important;
 }
 
+/* Per-page soft charcoal backgrounds — clear subtle tint, never pitch black */
+.govtrack-dark .bg-\[\#fefce8\] {
+  background-color: #22201b !important; /* Applications to Apply */
+}
+.govtrack-dark .bg-\[\#eff6ff\] {
+  background-color: #1c212b !important; /* Upcoming Exams */
+}
+.govtrack-dark .bg-\[\#f5f3ff\],
+.govtrack-dark .bg-\[\#faf5ff\] {
+  background-color: #201e2b !important; /* Results Awaited */
+}
+.govtrack-dark .bg-\[\#ecfdf5\] {
+  background-color: #1b2421 !important; /* Declared Results */
+}
+.govtrack-dark .bg-\[\#f0fdf4\] {
+  background-color: #1b2423 !important; /* Documents */
+}
+.govtrack-dark .bg-\[\#fff7ed\],
+.govtrack-dark .bg-\[\#fffbeb\] {
+  background-color: #24201c !important; /* Expected Notifications */
+}
+.govtrack-dark .bg-\[\#fff1f2\] {
+  background-color: #261d21 !important; /* Rejected / Ineligible */
+}
+.govtrack-dark .bg-\[\#fdf4ff\] {
+  background-color: #221d26 !important; /* My Profile */
+}
+
+/* Table headers & soft tinted callouts/badges */
+.govtrack-dark .bg-\[\#fef9c3\],
+.govtrack-dark .bg-\[\#fef08a\] {
+  background-color: #352f20 !important;
+}
+.govtrack-dark .bg-\[\#dbeafe\] {
+  background-color: #243045 !important;
+}
+.govtrack-dark .bg-\[\#ede9fe\],
+.govtrack-dark .bg-\[\#f3e8ff\],
+.govtrack-dark .bg-\[\#d8d1fa\] {
+  background-color: #2f2842 !important;
+}
+.govtrack-dark .bg-\[\#d1fae5\],
+.govtrack-dark .bg-\[\#dcfce7\],
+.govtrack-dark .bg-\[\#e7f7f0\],
+.govtrack-dark .bg-\[\#b9efdc\],
+.govtrack-dark .bg-\[\#bbf7d0\] {
+  background-color: #1f352d !important;
+}
+.govtrack-dark .bg-\[\#c8edf1\] {
+  background-color: #20333d !important;
+}
+.govtrack-dark .bg-\[\#f8e2b9\] {
+  background-color: #382e1d !important;
+}
+.govtrack-dark .bg-\[\#ffe4e6\],
+.govtrack-dark .bg-\[\#fee2e2\],
+.govtrack-dark .bg-\[\#fef2f2\],
+.govtrack-dark .bg-\[\#fdeaea\],
+.govtrack-dark .bg-\[\#f4c7c6\] {
+  background-color: #3b2229 !important;
+}
+
+/* Dashboard item cards inside panels — clear elevated card contrast */
+.govtrack-dark section .bg-\[\#fefce8\],
+.govtrack-dark section .bg-\[\#eff6ff\] {
+  background-color: #323846 !important;
+  border: 1px solid #485163 !important;
+}
+.govtrack-dark section .bg-\[\#fefce8\]:hover,
+.govtrack-dark section .bg-\[\#eff6ff\]:hover {
+  background-color: #3a4152 !important;
+  border-color: #5d677d !important;
+}
+
+/* Dashboard 3 Top KPI Cards — crisp color-coded rims & brighter contrast */
+.govtrack-dark .govtrack-pastel-surface.bg-\[\#fef9c3\] {
+  background: #2b2924 !important;
+  border-color: #9e8028 !important;
+}
+.govtrack-dark .govtrack-pastel-surface.bg-\[\#dbeafe\] {
+  background: #232a36 !important;
+  border-color: #3f72bd !important;
+}
+.govtrack-dark .govtrack-pastel-surface.bg-\[\#ede9fe\] {
+  background: #292538 !important;
+  border-color: #7959c2 !important;
+}
+.govtrack-dark .govtrack-pastel-surface .text-\[\#111827\],
+.govtrack-dark .govtrack-pastel-surface .text-\[\#0F172A\] {
+  color: #ffffff !important;
+}
+.govtrack-dark .govtrack-pastel-surface .text-\[\#374151\],
+.govtrack-dark .govtrack-pastel-surface .text-\[\#4B5563\] {
+  color: #dde3ee !important;
+}
+
+/* Primary action buttons — crisp white on charcoal */
+.govtrack-dark button.bg-\[\#0f172a\],
+.govtrack-dark button.bg-\[\#0F172A\],
+.govtrack-dark button.bg-\[\#111827\],
+.govtrack-dark .bg-\[\#0f172a\],
+.govtrack-dark .bg-\[\#0F172A\],
+.govtrack-dark .bg-\[\#111827\],
+.govtrack-dark .bg-\[\#242321\] {
+  background-color: #f5f7fa !important;
+  border-color: #f5f7fa !important;
+  color: #181a1f !important;
+}
+.govtrack-dark button.bg-\[\#0f172a\] svg,
+.govtrack-dark button.bg-\[\#0F172A\] svg,
+.govtrack-dark button.bg-\[\#111827\] svg,
+.govtrack-dark .bg-\[\#242321\] svg {
+  color: #181a1f !important;
+}
+.govtrack-dark button.bg-\[\#0f172a\]:hover,
+.govtrack-dark button.bg-\[\#0F172A\]:hover,
+.govtrack-dark button.bg-\[\#111827\]:hover,
+.govtrack-dark .hover\:bg-\[\#1E293B\]:hover,
+.govtrack-dark .hover\:bg-black:hover {
+  background-color: #e2e8f0 !important;
+  color: #181a1f !important;
+}
+
+/* Keep sidebar tooltips dark with crisp white text */
+.govtrack-dark aside span.bg-\[\#242321\] {
+  background-color: #383e4a !important;
+  color: #f5f7fa !important;
+}
+
+/* Hover states on tables, rows, controls */
+.govtrack-dark .hover\:bg-\[\#f2ece3\]:hover,
+.govtrack-dark .hover\:bg-\[\#e9dfd2\]:hover,
+.govtrack-dark .hover\:bg-\[\#e9dfd3\]:hover,
+.govtrack-dark .hover\:bg-\[\#e8dfd2\]:hover,
+.govtrack-dark .hover\:bg-\[\#f8fafc\]:hover,
+.govtrack-dark .hover\:bg-\[\#f3f4f6\]:hover,
+.govtrack-dark .hover\:bg-\[\#f0fdf4\]:hover,
+.govtrack-dark .hover\:bg-\[\#eff6ff\]:hover,
+.govtrack-dark .hover\:bg-\[\#fefce8\]:hover,
+.govtrack-dark .hover\:bg-\[\#fef9c3\]:hover,
+.govtrack-dark .hover\:bg-\[\#f5f3ff\]:hover,
+.govtrack-dark .hover\:bg-\[\#ecfdf5\]:hover,
+.govtrack-dark .hover\:bg-\[\#fff7ed\]:hover,
+.govtrack-dark .hover\:bg-\[\#fff1f2\]:hover,
+.govtrack-dark .hover\:bg-\[\#dcfce7\]:hover,
+.govtrack-dark .hover\:bg-\[\#dbeafe\]:hover {
+  background-color: #353b47 !important;
+}
+
+.govtrack-dark tbody tr {
+  background-color: #262a32;
+}
+.govtrack-dark tbody tr:hover {
+  background-color: #2f343e !important;
+}
+
+/* Primary text colors */
+.govtrack-dark .text-\[\#0F172A\],
 .govtrack-dark .text-\[\#111827\],
+.govtrack-dark .text-\[\#18181b\],
+.govtrack-dark .text-\[\#1e293b\],
+.govtrack-dark .text-\[\#1F2937\],
 .govtrack-dark .text-\[\#292725\],
 .govtrack-dark .text-\[\#1c1b19\],
-.govtrack-dark .text-\[\#39352f\] {
-  color: #f5f1eb !important;
+.govtrack-dark .text-\[\#39352f\],
+.govtrack-dark .text-\[\#152e26\] {
+  color: #f5f7fa !important;
 }
 
-.govtrack-dark .text-\[\#4B5563\],
+/* Clear, high-contrast secondary & muted text */
+.govtrack-dark .text-\[\#334155\],
 .govtrack-dark .text-\[\#374151\],
+.govtrack-dark .text-\[\#475569\],
+.govtrack-dark .text-\[\#4b5563\],
+.govtrack-dark .text-\[\#4B5563\],
 .govtrack-dark .text-\[\#51483f\],
+.govtrack-dark .text-\[\#64748b\],
+.govtrack-dark .text-\[\#64748B\],
+.govtrack-dark .text-\[\#655d53\],
 .govtrack-dark .text-\[\#665f56\],
+.govtrack-dark .text-\[\#6b7280\],
 .govtrack-dark .text-\[\#756c61\],
-.govtrack-dark .text-\[\#827b73\] {
-  color: #c7c0b5 !important;
+.govtrack-dark .text-\[\#81796f\],
+.govtrack-dark .text-\[\#827b73\],
+.govtrack-dark .text-\[\#94a3b8\],
+.govtrack-dark .text-\[\#968b7f\],
+.govtrack-dark .text-\[\#9ca3af\] {
+  color: #d8dee9 !important;
 }
 
+/* Semantic accent text colors — bright & crisp on #262a32 */
+.govtrack-dark .text-\[\#713f12\],
+.govtrack-dark .text-\[\#854d0e\],
+.govtrack-dark .text-\[\#b45309\],
+.govtrack-dark .text-\[\#6b4810\] {
+  color: #fde047 !important;
+}
+.govtrack-dark .text-\[\#1e3a8a\],
+.govtrack-dark .text-\[\#1e40af\],
+.govtrack-dark .text-\[\#1d4ed8\],
+.govtrack-dark .text-\[\#2563eb\] {
+  color: #93c5fd !important;
+}
+.govtrack-dark .text-\[\#352a6b\],
+.govtrack-dark .text-\[\#5b21b6\],
+.govtrack-dark .text-\[\#6b21a8\],
+.govtrack-dark .text-\[\#7c3aed\] {
+  color: #c4b5fd !important;
+}
+.govtrack-dark .text-\[\#047857\],
+.govtrack-dark .text-\[\#059669\],
+.govtrack-dark .text-\[\#065f46\],
+.govtrack-dark .text-\[\#14532d\],
+.govtrack-dark .text-\[\#166534\],
+.govtrack-dark .text-\[\#173b2e\],
+.govtrack-dark .text-\[\#17373b\],
+.govtrack-dark .text-\[\#0d9488\] {
+  color: #6ee7b7 !important;
+}
+.govtrack-dark .text-\[\#7a2320\],
+.govtrack-dark .text-\[\#9f1239\],
+.govtrack-dark .text-\[\#a12823\],
+.govtrack-dark .text-\[\#b91c1c\],
+.govtrack-dark .text-\[\#dc2626\] {
+  color: #fda4af !important;
+}
+
+/* Clearly visible hairline borders & row dividers */
 .govtrack-dark .border-\[\#B8AEA0\],
+.govtrack-dark .border-\[\#b8aea0\],
 .govtrack-dark .border-\[\#C8BEB0\],
+.govtrack-dark .border-\[\#c8beb0\],
 .govtrack-dark .border-\[\#e5ddd2\],
 .govtrack-dark .border-\[\#e9dfd2\],
 .govtrack-dark .border-\[\#eee8df\],
+.govtrack-dark .border-\[\#e3dcd2\],
+.govtrack-dark .border-\[\#dcd2c4\],
 .govtrack-dark .border-\[\#d7cbbd\],
-.govtrack-dark .border-\[\#D1D5DB\] {
-  border-color: #4a453e !important;
+.govtrack-dark .border-\[\#D1D5DB\],
+.govtrack-dark .border-\[\#d1d5db\],
+.govtrack-dark .border-\[\#e2e8f0\],
+.govtrack-dark .border-\[\#e5e7eb\],
+.govtrack-dark .border-\[\#cbd5e1\],
+.govtrack-dark .border-\[\#111827\] {
+  border-color: #464f61 !important;
 }
 
-.govtrack-dark .divide-\[\#eee8df\] > :not(:last-child) {
-  border-color: #4a453e !important;
+/* Today calendar cell & collapsed calendar border */
+.govtrack-dark button.border-2.border-\[\#111827\] {
+  border-color: #ffffff !important;
+  border-width: 1.5px !important;
+}
+.govtrack-dark section.border-2.border-\[\#b8aea0\] {
+  border-width: 1px !important;
+  border-color: #556075 !important;
 }
 
-/* Preserve dark text inside pastel KPI fills & semantic urgency badges */
-.govtrack-dark .govtrack-pastel-surface .text-\[\#111827\] {
+/* High-contrast vibrant icon badges */
+.govtrack-dark .bg-\[\#facc15\],
+.govtrack-dark .bg-\[\#fde047\],
+.govtrack-dark .bg-\[\#eab308\] {
+  background-color: #eab308 !important;
+  border-color: #facc15 !important;
   color: #111827 !important;
 }
-.govtrack-dark .govtrack-pastel-surface .text-\[\#374151\] {
-  color: #374151 !important;
+.govtrack-dark .bg-\[\#facc15\] svg,
+.govtrack-dark .bg-\[\#fde047\] svg,
+.govtrack-dark .bg-\[\#eab308\] svg {
+  color: #111827 !important;
 }
+
+.govtrack-dark .bg-\[\#2563eb\],
+.govtrack-dark .bg-\[\#3b82f6\] {
+  background-color: #2563eb !important;
+  border-color: #60a5fa !important;
+  color: #ffffff !important;
+}
+.govtrack-dark .bg-\[\#2563eb\] svg,
+.govtrack-dark .bg-\[\#3b82f6\] svg {
+  color: #ffffff !important;
+}
+
+.govtrack-dark .bg-\[\#6d28d9\],
+.govtrack-dark .bg-\[\#7c3aed\],
+.govtrack-dark .bg-\[\#8b5cf6\] {
+  background-color: #7c3aed !important;
+  border-color: #a78bfa !important;
+  color: #ffffff !important;
+}
+.govtrack-dark .bg-\[\#6d28d9\] svg,
+.govtrack-dark .bg-\[\#7c3aed\] svg,
+.govtrack-dark .bg-\[\#8b5cf6\] svg {
+  color: #ffffff !important;
+}
+
+/* Export button — crisp high-contrast emerald */
+.govtrack-dark .bg-\[\#a7f3d0\] {
+  background-color: #16a34a !important;
+  border-color: #22c55e !important;
+  color: #ffffff !important;
+}
+.govtrack-dark .bg-\[\#a7f3d0\] svg {
+  color: #ffffff !important;
+}
+.govtrack-dark .hover\:bg-\[\#6ee7b7\]:hover {
+  background-color: #15803d !important;
+}
+
+/* High-contrast calendar day chips */
+.govtrack-dark button.bg-\[\#fde047\] {
+  background-color: #eab308 !important;
+  border: 1px solid #facc15 !important;
+  color: #111827 !important;
+}
+.govtrack-dark button.bg-\[\#fde047\]:hover {
+  background-color: #facc15 !important;
+}
+.govtrack-dark button.bg-\[\#3b82f6\] {
+  background-color: #2563eb !important;
+  border: 1px solid #60a5fa !important;
+  color: #ffffff !important;
+}
+.govtrack-dark button.bg-\[\#3b82f6\]:hover {
+  background-color: #1d4ed8 !important;
+}
+.govtrack-dark span.bg-\[\#fde047\].h-2\.5 {
+  background-color: #facc15 !important;
+}
+.govtrack-dark span.bg-\[\#3b82f6\].h-2\.5 {
+  background-color: #3b82f6 !important;
+}
+
+/* Thin vertical accent bars */
+.govtrack-dark span.rounded-full.bg-\[\#eab308\] {
+  background-color: #facc15 !important;
+}
+.govtrack-dark span.rounded-full.bg-\[\#2563eb\] {
+  background-color: #3b82f6 !important;
+}
+.govtrack-dark span.rounded-full.bg-\[\#111827\] {
+  background-color: #f5f7fa !important;
+}
+
+/* High-contrast urgency pills — unmistakable at a glance! */
 .govtrack-dark .govtrack-badge-urgent {
-  background-color: #DC2626 !important;
+  background-color: #dc2626 !important;
+  border: 1px solid #f87171 !important;
   color: #ffffff !important;
 }
 .govtrack-dark .govtrack-badge-warning {
-  background-color: #F59E0B !important;
-  color: #1F1600 !important;
+  background-color: #eab308 !important;
+  border: 1px solid #fde047 !important;
+  color: #111827 !important;
 }
 .govtrack-dark .govtrack-badge-normal {
-  background-color: #4b463f !important;
-  color: #f5f1eb !important;
+  background-color: #16a34a !important;
+  border: 1px solid #4ade80 !important;
+  color: #ffffff !important;
+}
+
+/* Tinted borders */
+.govtrack-dark .border-\[\#fde047\],
+.govtrack-dark .border-\[\#fde68a\],
+.govtrack-dark .border-\[\#eab308\],
+.govtrack-dark .border-\[\#ca8a04\],
+.govtrack-dark .border-\[\#d6b06b\] {
+  border-color: #614f20 !important;
+}
+.govtrack-dark .border-\[\#93c5fd\],
+.govtrack-dark .border-\[\#bfdbfe\],
+.govtrack-dark .border-\[\#2563eb\] {
+  border-color: #325282 !important;
+}
+.govtrack-dark .border-\[\#c4b5fd\],
+.govtrack-dark .border-\[\#d8b4fe\],
+.govtrack-dark .border-\[\#e9d5ff\],
+.govtrack-dark .border-\[\#f5d0fe\],
+.govtrack-dark .border-\[\#7c3aed\],
+.govtrack-dark .border-\[\#7e22ce\] {
+  border-color: #523f82 !important;
+}
+.govtrack-dark .border-\[\#6ee7b7\],
+.govtrack-dark .border-\[\#86efac\],
+.govtrack-dark .border-\[\#a7f3d0\],
+.govtrack-dark .border-\[\#bbf7d0\],
+.govtrack-dark .border-\[\#d1fae5\],
+.govtrack-dark .border-\[\#9ad9c2\],
+.govtrack-dark .border-\[\#34d399\] {
+  border-color: #2f5e4c !important;
+}
+.govtrack-dark .border-\[\#fecaca\],
+.govtrack-dark .border-\[\#fda4af\],
+.govtrack-dark .border-\[\#d88b86\] {
+  border-color: #69303c !important;
+}
+
+.govtrack-dark .divide-\[\#eee8df\] > :not(:last-child),
+.govtrack-dark .divide-\[\#ecfdf5\] > :not(:last-child),
+.govtrack-dark .divide-\[\#fef9c3\] > :not(:last-child),
+.govtrack-dark .divide-\[\#dbeafe\] > :not(:last-child),
+.govtrack-dark .divide-\[\#ede9fe\] > :not(:last-child),
+.govtrack-dark .divide-\[\#f1f5f9\] > :not(:last-child) {
+  border-color: #383e4a !important;
+}
+
+/* Form controls (inputs, textareas, selects) */
+.govtrack-dark input:not([type="checkbox"]):not([type="radio"]),
+.govtrack-dark textarea,
+.govtrack-dark select {
+  background-color: #2e333d !important;
+  border-color: #424957 !important;
+  color: #f5f7fa !important;
+}
+.govtrack-dark input::placeholder,
+.govtrack-dark textarea::placeholder {
+  color: #9aa3b2 !important;
+}
+.govtrack-dark input:focus,
+.govtrack-dark textarea:focus,
+.govtrack-dark select:focus {
+  border-color: #7c8596 !important;
+}
+
+/* Quiet charcoal scrollbar */
+.govtrack-dark ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.govtrack-dark ::-webkit-scrollbar-track {
+  background: #181a1f;
+}
+.govtrack-dark ::-webkit-scrollbar-thumb {
+  background: #3d4452;
+  border-radius: 4px;
+}
+.govtrack-dark ::-webkit-scrollbar-thumb:hover {
+  background: #525b6d;
 }

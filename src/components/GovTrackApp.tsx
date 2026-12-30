@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import {
   LayoutDashboard,
@@ -137,6 +137,30 @@ function SectionTitle({
   );
 }
 
+const THEME_STORAGE_KEY = "govtrack-theme";
+const THEME_CHANGE_EVENT = "govtrack-theme-change";
+
+function subscribeTheme(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(THEME_CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(THEME_CHANGE_EVENT, onChange);
+  };
+}
+
+function getThemeSnapshot(): boolean {
+  try {
+    return window.localStorage.getItem(THEME_STORAGE_KEY) === "dark";
+  } catch {
+    return false;
+  }
+}
+
+function getServerThemeSnapshot(): boolean {
+  return false;
+}
+
 export function GovTrackApp({
   initialActive = "DASHBOARD",
 }: {
@@ -160,7 +184,19 @@ export function GovTrackApp({
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
   const [query, setQuery] = useState("");
-  const [dark, setDark] = useState(false);
+  const dark = useSyncExternalStore(
+    subscribeTheme,
+    getThemeSnapshot,
+    getServerThemeSnapshot
+  );
+  const setDark = useCallback((next: boolean) => {
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, next ? "dark" : "light");
+    } catch {
+      // localStorage unavailable
+    }
+    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
+  }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [activeRecords, setActiveRecords] = useState<RecordDTO[]>([]);
@@ -747,18 +783,9 @@ export function GovTrackApp({
       className={`relative ${
         isDashboard ? "min-h-screen lg:h-screen lg:overflow-hidden" : "min-h-screen"
       } overflow-x-clip ${
-        dark ? "govtrack-dark bg-[#181715]" : "bg-[#fda4af]"
+        dark ? "govtrack-dark bg-[#14161a]" : "bg-[#fda4af]"
       } p-0 transition-colors`}
     >
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-[-12px] overflow-hidden text-center text-[clamp(90px,18vw,240px)] font-black leading-none tracking-[-0.09em] ${
-          dark ? "text-white/[0.035]" : "text-white/30"
-        }`}
-      >
-        GovTrack
-      </div>
-
       <div
         className={`relative mx-auto flex ${
           isDashboard
@@ -766,14 +793,14 @@ export function GovTrackApp({
             : "min-h-screen overflow-x-clip"
         } w-full max-w-none border-0 ${
           dark
-            ? "border-[#48443f] bg-[#22201d] text-[#f3eee8]"
+            ? "border-[#383e4a] bg-[#1e2127] text-[#f5f7fa]"
             : "border-white/70 bg-[#fcfaf7] text-[#292725]"
         }`}
       >
         <aside
           className={`sticky top-0 z-10 hidden h-screen w-[78px] shrink-0 flex-col items-center justify-between border-r pb-3 pt-6 sm:flex sm:pb-4 sm:pt-7 lg:w-[92px] ${
             dark
-              ? "border-[#3a3632] bg-[#22201d] shadow-[2px_0_10px_rgba(0,0,0,0.25)]"
+              ? "border-[#2c313b] bg-[#181a1f]"
               : "border-[#dcd2c4] bg-[#fcfaf7] shadow-[2px_0_10px_rgba(0,0,0,0.05)]"
           }`}
         >
@@ -814,7 +841,11 @@ export function GovTrackApp({
                 onClick={() => setActive(key)}
                 className={`group relative flex h-10 w-11 items-center justify-center rounded-xl transition ${
                   active === key
-                    ? "bg-[#242321] text-white shadow-md"
+                    ? dark
+                      ? "bg-[#2e333d] text-[#f5f7fa] ring-1 ring-[#4b5363]"
+                      : "bg-[#242321] text-white shadow-md"
+                    : dark
+                    ? "text-[#b6bfce] hover:bg-[#262a32] hover:text-[#ffffff]"
                     : "text-[#81796f] hover:bg-[#f0e9df] hover:text-[#292725]"
                 }`}
               >
@@ -832,7 +863,7 @@ export function GovTrackApp({
             onClick={() => setDark(!dark)}
             className={`flex h-10 w-11 shrink-0 items-center justify-center rounded-xl transition ${
               dark
-                ? "bg-[#242321] text-white"
+                ? "bg-[#262a32] text-[#f5f7fa] ring-1 ring-[#3d4452] hover:bg-[#323843]"
                 : "bg-[#f0e9df] text-[#655d53] hover:bg-[#e9dfd3]"
             }`}
           >
@@ -845,7 +876,11 @@ export function GovTrackApp({
             onClick={() => setActive("SETTINGS")}
             className={`flex h-10 w-11 shrink-0 items-center justify-center rounded-xl transition ${
               active === "SETTINGS"
-                ? "bg-[#242321] text-white"
+                ? dark
+                  ? "bg-[#2e333d] text-[#f5f7fa] ring-1 ring-[#4b5363]"
+                  : "bg-[#242321] text-white"
+                : dark
+                ? "text-[#b6bfce] hover:bg-[#262a32] hover:text-[#ffffff]"
                 : "text-[#81796f] hover:bg-[#f0e9df]"
             }`}
           >
