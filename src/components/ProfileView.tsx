@@ -254,11 +254,11 @@ export function ProfileView({ onSavedNotice }: ProfileViewProps) {
   }
 
   return (
-    <section className="flex-1 bg-[#fdf4ff] p-5 sm:p-7 lg:p-8">
+    <section className="flex-1 bg-[#dbeafe] px-5 pb-6 pt-8 sm:px-7 sm:pb-8 sm:pt-10 lg:px-8 lg:pb-8 lg:pt-12">
       <form onSubmit={handleSave}>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#a21caf] text-white shadow-2xs">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2563eb] text-white shadow-2xs">
               <UserCircle2 size={17} />
             </span>
             <div>

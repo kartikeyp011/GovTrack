@@ -101,16 +101,19 @@ td {
   background-color: #2e333d !important;
 }
 
-/* Per-page soft charcoal backgrounds — clear subtle tint, never pitch black */
+/* Per-page soft charcoal backgrounds — match KPI card backgrounds in dark mode */
+.govtrack-dark section.bg-\[\#fef9c3\],
 .govtrack-dark .bg-\[\#fefce8\] {
-  background-color: #22201b !important; /* Applications to Apply */
+  background-color: #2b2924 !important; /* Applications to Apply */
 }
+.govtrack-dark section.bg-\[\#dbeafe\],
 .govtrack-dark .bg-\[\#eff6ff\] {
-  background-color: #1c212b !important; /* Upcoming Exams */
+  background-color: #232a36 !important; /* Upcoming Exams */
 }
+.govtrack-dark section.bg-\[\#ede9fe\],
 .govtrack-dark .bg-\[\#f5f3ff\],
 .govtrack-dark .bg-\[\#faf5ff\] {
-  background-color: #201e2b !important; /* Results Awaited */
+  background-color: #292538 !important; /* Results Awaited */
 }
 .govtrack-dark .bg-\[\#ecfdf5\] {
   background-color: #1b2421 !important; /* Declared Results */
@@ -187,6 +190,10 @@ td {
 .govtrack-dark .govtrack-pastel-surface.bg-\[\#ede9fe\] {
   background: #292538 !important;
   border-color: #7959c2 !important;
+}
+.govtrack-dark .govtrack-pastel-surface.bg-\[\#ffedd5\] {
+  background: #30241b !important;
+  border-color: #d97706 !important;
 }
 .govtrack-dark .govtrack-pastel-surface .text-\[\#111827\],
 .govtrack-dark .govtrack-pastel-surface .text-\[\#0F172A\] {
@@ -393,6 +400,14 @@ td {
 .govtrack-dark .bg-\[\#6d28d9\] svg,
 .govtrack-dark .bg-\[\#7c3aed\] svg,
 .govtrack-dark .bg-\[\#8b5cf6\] svg {
+  color: #ffffff !important;
+}
+.govtrack-dark .bg-\[\#ea580c\] {
+  background-color: #ea580c !important;
+  border-color: #fb923c !important;
+  color: #ffffff !important;
+}
+.govtrack-dark .bg-\[\#ea580c\] svg {
   color: #ffffff !important;
 }
 

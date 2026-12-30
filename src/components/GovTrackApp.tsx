@@ -95,6 +95,7 @@ const tones: Record<string, string> = {
   yellow: "border-[#fde047] bg-[#fef9c3]",
   purple: "border-[#c4b5fd] bg-[#ede9fe]",
   blue: "border-[#93c5fd] bg-[#dbeafe]",
+  orange: "border-[#fdba74] bg-[#ffedd5]",
   mint: "border-[#6ee7b7] bg-[#d1fae5]",
 };
 
@@ -1141,12 +1142,12 @@ export function GovTrackApp({
           <div
             className={`flex min-h-0 flex-1 flex-col ${
               isDashboard
-                ? "px-5 pb-5 sm:px-8 lg:overflow-hidden lg:px-10"
+                ? "px-5 pb-5 pt-1 sm:px-8 lg:overflow-hidden lg:px-10"
                 : ""
             }`}
           >
             {active === "SETTINGS" ? (
-              <div className="flex-1 space-y-5 bg-[#faf7f1] p-5 sm:p-8">
+              <div className="flex-1 space-y-5 bg-[#dbeafe] px-5 pb-6 pt-8 sm:px-8 sm:pb-8 sm:pt-10 lg:pt-12">
                 <section className="border border-[#B8AEA0] bg-[#f2ece3] p-6">
                   <h2 className="text-xl font-semibold">Appearance</h2>
                   <p className="mt-2 text-sm text-[#827b73]">
@@ -1388,8 +1389,8 @@ export function GovTrackApp({
                         subtitleNode: (
                           <span>{counts.totalActive} total active records</span>
                         ),
-                        color: "purple",
-                        iconBoxCls: "bg-[#6d28d9] text-white",
+                        color: "orange",
+                        iconBoxCls: "bg-[#ea580c] text-white",
                         icon: FileClock,
                       },
                     ].map(
